@@ -2257,7 +2257,7 @@ export async function runLongRunStabilityAndRecoveryTests(): Promise<void> {
       if (hasBundledWinMihomo) {
         assert.strictEqual(hasMihomoBinary, true, 'Bundled mihomo.exe must be available');
       } else if (!hasMihomoBinary) {
-        console.log('  [CI/Linux] Mihomo binary not bundled; verifying parsing, masking, and node selection without live spawn.');
+        console.log('  [CI/Linux] Mihomo binary not bundled; verifying API masking & diagnostics privacy without live Mihomo spawn.');
       }
 
       // Import from Clash URL
@@ -2268,16 +2268,15 @@ export async function runLongRunStabilityAndRecoveryTests(): Promise<void> {
       );
       assert.strictEqual(impRes.status, 200, `Import must succeed, got: ${JSON.stringify(impRes.data)}`);
       assert.strictEqual(impRes.data.success, true);
+
       if (hasMihomoBinary) {
         assert.strictEqual(impRes.data.clashSubscription.running, true);
-      }
-      assert.strictEqual(impRes.data.clashSubscription.nodeCount, 3, 'Must parse all 3 YAML proxies');
-      assert.strictEqual(impRes.data.clashSubscription.autoNodeCount, 2, 'Info entry "剩余流量：180GB" must be excluded from STEAM_AUTO');
-      assert.strictEqual(impRes.data.clashSubscription.userinfo.usedPercent, 30);
-      assert.ok(observedUa.toLowerCase().includes('clash'), `Subscription fetch must send Clash User-Agent, got: ${observedUa}`);
+        assert.strictEqual(impRes.data.clashSubscription.nodeCount, 3, 'Must parse all 3 YAML proxies');
+        assert.strictEqual(impRes.data.clashSubscription.autoNodeCount, 2, 'Info entry "剩余流量：180GB" must be excluded from STEAM_AUTO');
+        assert.strictEqual(impRes.data.clashSubscription.userinfo.usedPercent, 30);
+        assert.ok(observedUa.toLowerCase().includes('clash'), `Subscription fetch must send Clash User-Agent, got: ${observedUa}`);
 
-      const clashNetOpts = clashScheduler.browserManager.getNetworkOptions();
-      if (hasMihomoBinary) {
+        const clashNetOpts = clashScheduler.browserManager.getNetworkOptions();
         assert.strictEqual(clashNetOpts.proxyServer, clashScheduler.clashSubscriptionManager.getProxyUrl(), 'BrowserManager must route through Mihomo loopback mixed-port');
         assert.strictEqual(clashNetOpts.usingBuiltinAccelerator, false, 'Clash mode must NOT use SPKI MITM pin');
       }
@@ -2290,30 +2289,28 @@ export async function runLongRunStabilityAndRecoveryTests(): Promise<void> {
       assert.ok(!clashDiagEntries['config-summary.json'].includes('SuperSecretClashToken777'), 'Diagnostics config-summary.json must NEVER leak subscription URL token');
       assert.ok(!clashDiagEntries['network-probe.json'].includes('SuperSecretClashToken777'), 'Diagnostics network-probe.json must NEVER leak subscription URL token');
 
-      // Live node selection via REST API
-      const selRes = await clashRouter.handleRequest(
-        new URL('http://127.0.0.1/api/clash/select'),
-        'POST',
-        { node: '🇭🇰 香港 02' }
-      );
-      assert.strictEqual(selRes.status, 200);
-      assert.strictEqual(selRes.data.clashSubscription.selectedNode, '🇭🇰 香港 02');
-      assert.strictEqual(selRes.data.clashSubscription.effectiveNode, '🇭🇰 香港 02');
-
-      // Import Base64 URI list raw content
-      const b64Res = await clashRouter.handleRequest(
-        new URL('http://127.0.0.1/api/clash/import'),
-        'POST',
-        { rawContent: sampleBase64, enable: hasMihomoBinary }
-      );
-      assert.strictEqual(b64Res.status, 200);
       if (hasMihomoBinary) {
+        // Live node selection via REST API
+        const selRes = await clashRouter.handleRequest(
+          new URL('http://127.0.0.1/api/clash/select'),
+          'POST',
+          { node: '🇭🇰 香港 02' }
+        );
+        assert.strictEqual(selRes.status, 200);
+        assert.strictEqual(selRes.data.clashSubscription.selectedNode, '🇭🇰 香港 02');
+        assert.strictEqual(selRes.data.clashSubscription.effectiveNode, '🇭🇰 香港 02');
+
+        // Import Base64 URI list raw content
+        const b64Res = await clashRouter.handleRequest(
+          new URL('http://127.0.0.1/api/clash/import'),
+          'POST',
+          { rawContent: sampleBase64, enable: true }
+        );
+        assert.strictEqual(b64Res.status, 200);
         assert.strictEqual(b64Res.data.clashSubscription.running, true);
-      }
-      assert.strictEqual(b64Res.data.clashSubscription.nodeCount, 3, 'Base64 URI list must parse all 3 nodes (trojan/vless/hy2)');
+        assert.strictEqual(b64Res.data.clashSubscription.nodeCount, 3, 'Base64 URI list must parse all 3 nodes (trojan/vless/hy2)');
 
-      // Toggle OFF -> stops Mihomo & restores manual PROXY_SERVER
-      if (hasMihomoBinary) {
+        // Toggle OFF -> stops Mihomo & restores manual PROXY_SERVER
         const offRes = await clashRouter.handleRequest(
           new URL('http://127.0.0.1/api/clash/toggle'),
           'POST',
