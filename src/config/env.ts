@@ -100,6 +100,21 @@ export function sanitizeBotConfig(raw: Partial<BotConfig>): BotConfig {
     DEFAULT_CONFIG.REDIRECT_REQUIRE_SAME_OWNER ?? true
   );
 
+  cfg.WEB_UI_HOST = String(cfg.WEB_UI_HOST || DEFAULT_CONFIG.WEB_UI_HOST || '127.0.0.1').trim() || '127.0.0.1';
+  cfg.WEB_UI_PORT = parseClampedInt(cfg.WEB_UI_PORT, DEFAULT_CONFIG.WEB_UI_PORT ?? 3000, 0, 65535);
+  cfg.WEB_UI_PASSWORD = String(cfg.WEB_UI_PASSWORD || '').trim();
+  cfg.WEB_UI_ALLOWED_HOSTS = String(cfg.WEB_UI_ALLOWED_HOSTS || '').trim();
+
+  cfg.NOTIFY_ENABLED = parseBool(cfg.NOTIFY_ENABLED, false);
+  cfg.NOTIFY_WEBHOOK_URL = String(cfg.NOTIFY_WEBHOOK_URL || '').trim();
+  cfg.NOTIFY_TELEGRAM_BOT_TOKEN = String(cfg.NOTIFY_TELEGRAM_BOT_TOKEN || '').trim();
+  cfg.NOTIFY_TELEGRAM_CHAT_ID = String(cfg.NOTIFY_TELEGRAM_CHAT_ID || '').trim();
+  cfg.NOTIFY_BARK_URL = String(cfg.NOTIFY_BARK_URL || '').trim();
+  cfg.NOTIFY_EVENTS =
+    cfg.NOTIFY_EVENTS !== undefined && String(cfg.NOTIFY_EVENTS).trim() !== ''
+      ? String(cfg.NOTIFY_EVENTS).trim()
+      : DEFAULT_CONFIG.NOTIFY_EVENTS;
+
   const upperBotMode = String(cfg.BOT_MODE || '').trim().toUpperCase();
   cfg.BOT_MODE = ['LOCAL_ONLY', 'AI_ENHANCED', 'DISABLED'].includes(upperBotMode)
     ? (upperBotMode as 'LOCAL_ONLY' | 'AI_ENHANCED' | 'DISABLED')
@@ -179,6 +194,9 @@ export function loadConfig(configPath?: string): BotConfig {
       'NICKNAME_INFER_AUTO_APPLY', 'NICKNAME_INFER_COOLDOWN_DAYS',
       'MONITOR_OWN_PROFILE', 'REDIRECT_RESTRICTED_PROFILE_TO_SHAREDFILE',
       'REDIRECT_REQUIRE_SAME_OWNER',
+      'WEB_UI_HOST', 'WEB_UI_PORT', 'WEB_UI_PASSWORD', 'WEB_UI_ALLOWED_HOSTS',
+      'NOTIFY_ENABLED', 'NOTIFY_WEBHOOK_URL', 'NOTIFY_TELEGRAM_BOT_TOKEN',
+      'NOTIFY_TELEGRAM_CHAT_ID', 'NOTIFY_BARK_URL', 'NOTIFY_EVENTS',
       'CLASH_SUB_ENABLED', 'CLASH_SUB_URL', 'CLASH_SUB_SELECTED_NODE',
       'STEAM_ACCELERATOR_ENABLED', 'STEAM_ACCELERATOR_CUSTOM_IPS',
       'PROXY_SERVER', 'PROXY_BYPASS', 'PROXY_USERNAME', 'PROXY_PASSWORD',

@@ -2513,6 +2513,102 @@ code {
 }
 
 /* ==========================================================================
+   V2.3 Trend Chart, Notification Events, AI Test Box & Revisit Chip
+   ========================================================================== */
+.trend-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.trend-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(9, 13, 20, 0.55);
+  border: 1px solid var(--border-subtle);
+}
+
+.trend-kpi-label {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.trend-kpi b {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-white);
+}
+
+.trend-chart-wrap {
+  width: 100%;
+  min-height: 170px;
+  padding: 10px 8px 4px;
+  border-radius: var(--radius-sm);
+  background: rgba(9, 13, 20, 0.45);
+  border: 1px solid var(--border-subtle);
+}
+
+.trend-svg {
+  width: 100%;
+  height: 165px;
+  display: block;
+}
+
+.trend-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+.dot-local { background: #38bdf8; }
+.dot-ai { background: #a855f7; }
+
+.trend-board-chips {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.notify-events-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(9, 13, 20, 0.45);
+  border: 1px solid var(--border-subtle);
+}
+
+.chip-revisit {
+  background: rgba(34, 197, 94, 0.16);
+  border: 1px solid rgba(34, 197, 94, 0.45);
+  color: #86efac;
+  margin-left: 4px;
+}
+
+@media (max-width: 960px) {
+  .trend-summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ==========================================================================
    Responsive Breakpoints
    ========================================================================== */
 @media (max-width: 1240px) {

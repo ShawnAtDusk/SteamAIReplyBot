@@ -34,6 +34,8 @@ export interface OutreachTaskRecord {
     | 'cancelled';
   scheduled_at: string;
   sent_at?: string | null;
+  revisited_at?: string | null;
+  revisited_comment_id?: string | null;
   error_message?: string | null;
   created_at: string;
 }
@@ -44,6 +46,7 @@ export interface OutreachCampaignWithStats extends OutreachCampaignRecord {
   failed_count: number;
   cancelled_count: number;
   moderation_count: number;
+  revisited_count: number;
 }
 
 export class OutreachRepository {
@@ -109,7 +112,8 @@ export class OutreachRepository {
              SUM(CASE WHEN t.status IN ('scheduled', 'sending') THEN 1 ELSE 0 END) AS pending_count,
              SUM(CASE WHEN t.status IN ('failed', 'uncertain_send_state') THEN 1 ELSE 0 END) AS failed_count,
              SUM(CASE WHEN t.status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled_count,
-             SUM(CASE WHEN t.status = 'submitted_moderation_pending' THEN 1 ELSE 0 END) AS moderation_count
+             SUM(CASE WHEN t.status = 'submitted_moderation_pending' THEN 1 ELSE 0 END) AS moderation_count,
+             SUM(CASE WHEN t.revisited_at IS NOT NULL THEN 1 ELSE 0 END) AS revisited_count
            FROM outreach_campaigns c
            LEFT JOIN outreach_tasks t ON t.campaign_id = c.campaign_id
            GROUP BY c.campaign_id
@@ -225,18 +229,58 @@ export class OutreachRepository {
     })();
   }
 
-  public syncCampaignCompletion(campaignId: string): void {
+  public syncCampaignCompletion(campaignId: string): boolean {
     const campaign = this.getCampaignById(campaignId);
-    if (!campaign || campaign.status !== 'running') return;
+    if (!campaign || campaign.status !== 'running') return false;
     const row = this.db
       .prepare(
         "SELECT COUNT(*) AS remaining FROM outreach_tasks WHERE campaign_id = ? AND status IN ('scheduled', 'sending')"
       )
       .get(campaignId) as { remaining: number } | undefined;
     if (!row || row.remaining === 0) {
-      this.db
-        .prepare("UPDATE outreach_campaigns SET status = 'completed', updated_at = ? WHERE campaign_id = ?")
+      const res = this.db
+        .prepare("UPDATE outreach_campaigns SET status = 'completed', updated_at = ? WHERE campaign_id = ? AND status = 'running'")
         .run(new Date().toISOString(), campaignId);
+      return res.changes > 0;
+    }
+    return false;
+  }
+
+  /**
+   * Closed-loop recall tracking: when a friend who recently received an outreach greeting
+   * comes back and leaves a comment, stamp the most recent matching outreach task as revisited.
+   */
+  public markRevisitedIfRecentOutreach(
+    steamId: string,
+    commentId: string,
+    nowIso: string = new Date().toISOString(),
+    windowDays: number = 30
+  ): { matched: boolean; taskId?: string; campaignId?: string } {
+    if (!steamId || !commentId) return { matched: false };
+    try {
+      const cutoffIso = new Date(new Date(nowIso).getTime() - windowDays * 24 * 60 * 60 * 1000).toISOString();
+      const row = this.db
+        .prepare(
+          `SELECT task_id, campaign_id
+           FROM outreach_tasks
+           WHERE steam_id = ?
+             AND status IN ('sent', 'submitted_moderation_pending')
+             AND revisited_at IS NULL
+             AND sent_at IS NOT NULL
+             AND sent_at >= ?
+           ORDER BY sent_at DESC
+           LIMIT 1`
+        )
+        .get(steamId, cutoffIso) as { task_id: string; campaign_id: string } | undefined;
+
+      if (!row) return { matched: false };
+
+      this.db
+        .prepare('UPDATE outreach_tasks SET revisited_at = ?, revisited_comment_id = ? WHERE task_id = ?')
+        .run(nowIso, commentId, row.task_id);
+      return { matched: true, taskId: row.task_id, campaignId: row.campaign_id };
+    } catch {
+      return { matched: false };
     }
   }
 

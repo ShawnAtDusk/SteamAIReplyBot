@@ -1,0 +1,23 @@
+[Unit]
+Description=SteamAIReplyBot Daemon (Pure HTTP Low-Resource Steam Comment Reply Bot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=steam-bot
+WorkingDirectory=/opt/steam-ai-reply-bot
+ExecStart=/usr/bin/node /opt/steam-ai-reply-bot/dist/index.js --headless --background
+Restart=always
+RestartSec=10
+Environment=NODE_ENV=production
+Environment=STEAM_AI_REPLYBOT_DATA_DIR=/opt/steam-ai-reply-bot/data
+Environment=TRANSPORT_MODE=http
+Environment=TIMEZONE=Asia/Shanghai
+Environment=WEB_UI_HOST=0.0.0.0
+Environment=WEB_UI_PORT=3000
+# Required when WEB_UI_HOST is non-loopback:
+Environment=WEB_UI_PASSWORD=change-me-strong-password
+
+[Install]
+WantedBy=multi-user.target

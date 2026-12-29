@@ -1,5 +1,5 @@
 import { AppDatabase } from '../database';
-import { getStartOfDayIso } from '../../utils/time';
+import { getStartOfDayIso, getZonedDateKey } from '../../utils/time';
 import * as crypto from 'crypto';
 
 export interface CommentRecord {
@@ -326,5 +326,126 @@ export class CommentsRepository {
     } catch {
       return [];
     }
+  }
+
+  /**
+   * Computes daily reply / AI-savings / spam trend and source-board breakdown
+   * over the last `days` calendar dates in the configured timezone.
+   */
+  public getDailyStatsTrend(
+    days: number = 14,
+    timezone?: string
+  ): {
+    days: Array<{ date: string; localReplies: number; aiReplies: number; totalReplies: number; spamCount: number }>;
+    boardBreakdown: Array<{ boardKey: string; boardTitle: string; count: number }>;
+    summary: { totalReplies: number; localReplies: number; aiReplies: number; spamCount: number; tokenSavedRate: number };
+  } {
+    const safeDays = Math.max(7, Math.min(30, Math.round(days || 14)));
+    const now = new Date();
+    const bucketMap = new Map<string, { date: string; localReplies: number; aiReplies: number; totalReplies: number; spamCount: number }>();
+    const orderedKeys: string[] = [];
+
+    for (let i = safeDays - 1; i >= 0; i--) {
+      const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+      const key = getZonedDateKey(timezone, d);
+      if (!bucketMap.has(key)) {
+        bucketMap.set(key, { date: key, localReplies: 0, aiReplies: 0, totalReplies: 0, spamCount: 0 });
+        orderedKeys.push(key);
+      }
+    }
+
+    const cutoffIso = new Date(now.getTime() - (safeDays + 1) * 24 * 60 * 60 * 1000).toISOString();
+    let repliedRows: Array<{ reply_source: string; replied_at: string; source_board_key?: string; source_board_title?: string }> = [];
+    try {
+      repliedRows = this.db
+        .prepare(`
+          SELECT reply_source, replied_at, source_board_key, source_board_title
+          FROM comments
+          WHERE status = 'replied'
+            AND replied_at IS NOT NULL
+            AND replied_at >= ?
+            AND (reply_source IS NULL OR reply_source != 'IMPORT_EXISTING')
+        `)
+        .all(cutoffIso) as any[];
+    } catch {
+      repliedRows = this.db
+        .prepare(`
+          SELECT reply_source, replied_at
+          FROM comments
+          WHERE status = 'replied'
+            AND replied_at IS NOT NULL
+            AND replied_at >= ?
+            AND (reply_source IS NULL OR reply_source != 'IMPORT_EXISTING')
+        `)
+        .all(cutoffIso) as any[];
+    }
+
+    let totalLocal = 0;
+    let totalAi = 0;
+    const boardCounts = new Map<string, { boardKey: string; boardTitle: string; count: number }>();
+
+    for (const r of repliedRows) {
+      const ts = new Date(r.replied_at);
+      if (isNaN(ts.getTime())) continue;
+      const key = getZonedDateKey(timezone, ts);
+      const bucket = bucketMap.get(key);
+      if (!bucket) continue;
+
+      if (r.reply_source === 'DEEPSEEK') {
+        bucket.aiReplies++;
+        totalAi++;
+      } else {
+        bucket.localReplies++;
+        totalLocal++;
+      }
+      bucket.totalReplies++;
+
+      const bKey = r.source_board_key || 'profile';
+      const bTitle = bKey === 'profile' ? '个人主页留言板' : (r.source_board_title || bKey);
+      const existing = boardCounts.get(bKey);
+      if (existing) {
+        existing.count++;
+      } else {
+        boardCounts.set(bKey, { boardKey: bKey, boardTitle: bTitle, count: 1 });
+      }
+    }
+
+    let spamCountTotal = 0;
+    try {
+      const spamRows = this.db
+        .prepare(`
+          SELECT created_at
+          FROM comments
+          WHERE classification = 'spam'
+            AND created_at >= ?
+        `)
+        .all(cutoffIso) as Array<{ created_at: string }>;
+      for (const s of spamRows) {
+        const ts = new Date(s.created_at);
+        if (isNaN(ts.getTime())) continue;
+        const key = getZonedDateKey(timezone, ts);
+        const bucket = bucketMap.get(key);
+        if (bucket) {
+          bucket.spamCount++;
+          spamCountTotal++;
+        }
+      }
+    } catch {}
+
+    const totalReplies = totalLocal + totalAi;
+    const tokenSavedRate = totalReplies > 0 ? Math.round((totalLocal / totalReplies) * 100) : 100;
+    const boardBreakdown = Array.from(boardCounts.values()).sort((a, b) => b.count - a.count).slice(0, 6);
+
+    return {
+      days: orderedKeys.map((k) => bucketMap.get(k)!),
+      boardBreakdown,
+      summary: {
+        totalReplies,
+        localReplies: totalLocal,
+        aiReplies: totalAi,
+        spamCount: spamCountTotal,
+        tokenSavedRate
+      }
+    };
   }
 }

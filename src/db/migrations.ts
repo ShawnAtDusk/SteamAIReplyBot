@@ -373,6 +373,30 @@ export function runMigrations(db: AppDatabase): void {
         new Date().toISOString()
       );
     })();
+    currentVersion = getCurrentVersion();
+  }
+
+  if (currentVersion < 7) {
+    db.transaction(() => {
+      // Extend outreach_tasks with revisit tracking for closed-loop recall analytics
+      const outreachCols = new Set(
+        (db.prepare('PRAGMA table_info(outreach_tasks)').all() as Array<{ name: string }>).map((c) => c.name)
+      );
+      if (!outreachCols.has('revisited_at')) {
+        db.exec('ALTER TABLE outreach_tasks ADD COLUMN revisited_at TEXT;');
+      }
+      if (!outreachCols.has('revisited_comment_id')) {
+        db.exec('ALTER TABLE outreach_tasks ADD COLUMN revisited_comment_id TEXT;');
+      }
+      db.exec(`
+        CREATE INDEX IF NOT EXISTS idx_outreach_tasks_revisit
+        ON outreach_tasks(steam_id, status, sent_at);
+      `);
+      db.prepare('INSERT INTO schema_version (version, applied_at) VALUES (?, ?)').run(
+        7,
+        new Date().toISOString()
+      );
+    })();
   }
 }
 

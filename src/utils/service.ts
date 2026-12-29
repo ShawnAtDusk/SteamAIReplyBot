@@ -6,6 +6,9 @@ import { getRuntimeRoot } from './paths';
 export interface AutostartStatusResult {
   enabled: boolean;
   taskName: string;
+  platform?: NodeJS.Platform;
+  unsupportedPlatform?: boolean;
+  systemdUnit?: string;
   trigger?: 'ONSTART' | 'ONLOGON' | 'UNKNOWN';
   targetCommand?: string;
   exeExists?: boolean;
@@ -17,6 +20,9 @@ export interface AutostartStatusResult {
 export interface AutostartActionResult {
   success: boolean;
   message: string;
+  platform?: NodeJS.Platform;
+  unsupportedPlatform?: boolean;
+  systemdUnit?: string;
   commandExecuted?: string;
   trigger?: 'ONSTART' | 'ONLOGON';
   launchMode?: 'exe' | 'vbs_fallback' | 'node_fallback';
@@ -79,13 +85,7 @@ export class WindowsServiceHelper {
     return candidate1;
   }
 
-  /**
-   * Pluggable runner for executing schtasks with strict timeout and ZERO shell interpolation.
-   */
-  public static executeSchtasks: (cmd: string, timeoutMs?: number) => { stdout: string; error?: any } = (
-    cmd: string,
-    timeoutMs: number = 3000
-  ) => {
+  private static _defaultExecuteSchtasks(cmd: string, timeoutMs: number = 3000): { stdout: string; error?: any } {
     try {
       const argv = tokenizeSchtasksCommand(cmd);
       const output = execFileSync('schtasks.exe', argv, {
@@ -98,7 +98,47 @@ export class WindowsServiceHelper {
     } catch (err: any) {
       return { stdout: '', error: err };
     }
-  };
+  }
+
+  /**
+   * Pluggable runner for executing schtasks with strict timeout and ZERO shell interpolation.
+   */
+  public static executeSchtasks: (cmd: string, timeoutMs?: number) => { stdout: string; error?: any } =
+    WindowsServiceHelper._defaultExecuteSchtasks;
+
+  /**
+   * Generates a ready-to-use Linux systemd service unit for 24/7 VPS hosting.
+   */
+  public static generateLinuxSystemdUnit(opts?: {
+    workDir?: string;
+    nodeBin?: string;
+    user?: string;
+  }): string {
+    const workDir = opts?.workDir || (process.platform === 'win32' ? '/opt/steam-ai-reply-bot' : getRuntimeRoot());
+    const nodeBin = opts?.nodeBin || (process.platform === 'win32' ? '/usr/bin/node' : process.execPath);
+    const runUser = opts?.user || 'steam-bot';
+    return [
+      '[Unit]',
+      'Description=SteamAIReplyBot Daemon',
+      'After=network-online.target',
+      'Wants=network-online.target',
+      '',
+      '[Service]',
+      'Type=simple',
+      `User=${runUser}`,
+      `WorkingDirectory=${workDir}`,
+      `ExecStart=${nodeBin} ${workDir}/dist/index.js --headless --background`,
+      'Restart=always',
+      'RestartSec=10',
+      'Environment=NODE_ENV=production',
+      'Environment=WEB_UI_HOST=0.0.0.0',
+      'Environment=WEB_UI_PORT=3000',
+      '',
+      '[Install]',
+      'WantedBy=multi-user.target',
+      ''
+    ].join('\n');
+  }
 
   /**
    * Inspects the current registration status of the Windows Task Scheduler task.
@@ -106,6 +146,16 @@ export class WindowsServiceHelper {
    */
   public static getAutostartStatus(taskName: string = this.TASK_NAME): AutostartStatusResult {
     const safeName = taskName.replace(/["&|<>^%]/g, '');
+    if (process.platform !== 'win32' && this.executeSchtasks === this._defaultExecuteSchtasks) {
+      return {
+        enabled: false,
+        taskName: safeName,
+        platform: process.platform,
+        unsupportedPlatform: true,
+        systemdUnit: this.generateLinuxSystemdUnit(),
+        details: `当前系统 (${process.platform}) 不使用 Windows 计划任务，推荐使用 Docker Compose (restart: unless-stopped) 或 systemd 托管自启动。`
+      };
+    }
     const res = this.executeSchtasks(`schtasks /query /tn "${safeName}" /fo LIST /v`, this.SCHTASKS_TIMEOUT_MS);
     if (res.error) {
       const err = res.error;
@@ -240,6 +290,16 @@ export class WindowsServiceHelper {
       };
     }
 
+    if (process.platform !== 'win32' && this.executeSchtasks === this._defaultExecuteSchtasks) {
+      return {
+        success: false,
+        platform: process.platform,
+        unsupportedPlatform: true,
+        systemdUnit: this.generateLinuxSystemdUnit(),
+        message: `当前系统 (${process.platform}) 不支持 Windows 计划任务，请使用 Docker Compose 或下方 systemd 模板配置开机自启。`
+      };
+    }
+
     console.log(`[TaskScheduler] Configuring autostart task '${taskName}' with trigger [${trigger}] (mode: ${launchMode})...`);
     const res = this.executeSchtasks(cmd, this.SCHTASKS_TIMEOUT_MS);
     if (res.error) {
@@ -271,6 +331,15 @@ export class WindowsServiceHelper {
 
   public static disableAutostart(taskName: string = this.TASK_NAME): AutostartActionResult {
     const safeName = taskName.replace(/["&|<>^%]/g, '');
+    if (process.platform !== 'win32' && this.executeSchtasks === this._defaultExecuteSchtasks) {
+      return {
+        success: false,
+        platform: process.platform,
+        unsupportedPlatform: true,
+        systemdUnit: this.generateLinuxSystemdUnit(),
+        message: `当前系统 (${process.platform}) 不支持 Windows 计划任务，请通过 Docker 或 systemctl 管理服务。`
+      };
+    }
     const cmd = `schtasks /delete /tn "${safeName}" /f`;
 
     const currentStatus = this.getAutostartStatus(safeName);

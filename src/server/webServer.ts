@@ -1,9 +1,43 @@
 import * as http from 'http';
 import * as fs from 'fs';
 import * as path from 'path';
+import * as crypto from 'crypto';
 import { ApiRouter, ApiContext } from './apiRouter';
 import { getRuntimeRoot } from '../utils/paths';
 import { LogEntry } from '../utils/logger';
+
+const WEB_AUTH_COOKIE_NAME = 'steam_bot_session';
+const WEB_AUTH_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
+
+function isLoopbackHost(raw?: string): boolean {
+  const h = String(raw || '').trim().toLowerCase();
+  return !h || h === '127.0.0.1' || h === 'localhost' || h === '::1' || h === '[::1]';
+}
+
+function sha256Equal(a: string, b: string): boolean {
+  const ha = crypto.createHash('sha256').update(String(a || ''), 'utf8').digest();
+  const hb = crypto.createHash('sha256').update(String(b || ''), 'utf8').digest();
+  return crypto.timingSafeEqual(ha, hb);
+}
+
+function parseCookies(cookieHeader: string | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!cookieHeader) return out;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (key) {
+      try {
+        out[key] = decodeURIComponent(val);
+      } catch {
+        out[key] = val;
+      }
+    }
+  }
+  return out;
+}
 
 export class WebServer {
   private server: http.Server | null = null;
@@ -14,10 +48,14 @@ export class WebServer {
   private sseClients: Set<http.ServerResponse> = new Set();
   private logUnsubscribe: (() => void) | null = null;
   private sseHeartbeatTimer: NodeJS.Timeout | null = null;
+  private readonly sessionSigningKey: Buffer = crypto.randomBytes(32);
+  private readonly startedAtMs: number = Date.now();
+  private readonly failedLoginAttempts: Map<string, { count: number; resetAt: number }> = new Map();
 
   constructor(private ctx: ApiContext) {
     this.apiRouter = new ApiRouter(ctx);
     this.staticDir = this.resolveStaticDir();
+    this.host = String(ctx.config?.WEB_UI_HOST || '127.0.0.1').trim() || '127.0.0.1';
   }
 
   private resolveStaticDir(): string {
@@ -41,8 +79,83 @@ export class WebServer {
     return this.port;
   }
 
+  public getHost(): string {
+    return this.host;
+  }
+
   public getUrl(): string {
-    return `http://${this.host}:${this.port}`;
+    const displayHost = this.host === '0.0.0.0' || this.host === '::' ? '127.0.0.1' : this.host;
+    return `http://${displayHost}:${this.port}`;
+  }
+
+  private getConfiguredPassword(): string {
+    return String(this.ctx.config?.WEB_UI_PASSWORD || '').trim();
+  }
+
+  private getAllowedHostsList(): string[] {
+    return String(this.ctx.config?.WEB_UI_ALLOWED_HOSTS || '')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+  }
+
+  private createSessionToken(password: string): string {
+    const exp = Math.floor(Date.now() / 1000) + WEB_AUTH_TTL_SECONDS;
+    const pwHashPrefix = crypto.createHash('sha256').update(password, 'utf8').digest('hex').slice(0, 16);
+    const payload = `${exp}.${pwHashPrefix}`;
+    const sig = crypto.createHmac('sha256', this.sessionSigningKey).update(payload).digest('hex');
+    return `${payload}.${sig}`;
+  }
+
+  private verifySessionToken(token: string | undefined, password: string): boolean {
+    if (!token || !password) return false;
+    const parts = token.split('.');
+    if (parts.length !== 3) return false;
+    const [expStr, pwPrefix, sig] = parts;
+    const exp = parseInt(expStr, 10);
+    if (!Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) return false;
+
+    const expectedPrefix = crypto.createHash('sha256').update(password, 'utf8').digest('hex').slice(0, 16);
+    if (!sha256Equal(pwPrefix, expectedPrefix)) return false;
+
+    const payload = `${expStr}.${pwPrefix}`;
+    const expectedSig = crypto.createHmac('sha256', this.sessionSigningKey).update(payload).digest('hex');
+    return sha256Equal(sig, expectedSig);
+  }
+
+  private isRequestAuthenticated(req: http.IncomingMessage): boolean {
+    const configuredPw = this.getConfiguredPassword();
+    if (!configuredPw) return true;
+
+    const authHeader = typeof req.headers.authorization === 'string' ? req.headers.authorization : '';
+    if (/^Bearer\s+/i.test(authHeader)) {
+      const candidate = authHeader.replace(/^Bearer\s+/i, '').trim();
+      if (candidate && sha256Equal(candidate, configuredPw)) {
+        return true;
+      }
+    }
+
+    const cookies = parseCookies(req.headers.cookie);
+    return this.verifySessionToken(cookies[WEB_AUTH_COOKIE_NAME], configuredPw);
+  }
+
+  private checkAndRecordLoginAttempt(ip: string, success: boolean): { allowed: boolean; retryAfterSec?: number } {
+    const now = Date.now();
+    const key = ip || 'unknown';
+    if (success) {
+      this.failedLoginAttempts.delete(key);
+      return { allowed: true };
+    }
+    const cur = this.failedLoginAttempts.get(key);
+    if (!cur || now >= cur.resetAt) {
+      this.failedLoginAttempts.set(key, { count: 1, resetAt: now + 5 * 60 * 1000 });
+      return { allowed: true };
+    }
+    cur.count++;
+    if (cur.count > 10) {
+      return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((cur.resetAt - now) / 1000)) };
+    }
+    return { allowed: true };
   }
 
   public broadcastEvent(eventName: string, payload: any): void {
@@ -62,7 +175,18 @@ export class WebServer {
     }
   }
 
-  public async start(preferredPort: number = 3000): Promise<number> {
+  public async start(preferredPort: number = 3000, overrideHost?: string): Promise<number> {
+    const requestedHost = String(overrideHost ?? this.ctx.config?.WEB_UI_HOST ?? '127.0.0.1').trim() || '127.0.0.1';
+    if (!isLoopbackHost(requestedHost) && !this.getConfiguredPassword()) {
+      this.ctx.logger.warn('WEB_SERVER_UNPROTECTED_REMOTE_BLOCKED', {
+        requestedHost,
+        action: 'Fallback to 127.0.0.1 because WEB_UI_PASSWORD is empty'
+      });
+      this.host = '127.0.0.1';
+    } else {
+      this.host = requestedHost;
+    }
+
     return new Promise<number>((resolve, reject) => {
       const maxPortAttempts = 20;
 
@@ -185,6 +309,10 @@ export class WebServer {
   private isAllowedHostHeader(rawHost: string | undefined): boolean {
     if (!rawHost) return true;
     const h = rawHost.trim().toLowerCase();
+    const hostnameOnly = h.startsWith('[')
+      ? h.slice(0, h.indexOf(']') + 1)
+      : h.split(':')[0];
+
     const allowed = new Set([
       `127.0.0.1:${this.port}`,
       `localhost:${this.port}`,
@@ -193,23 +321,51 @@ export class WebServer {
       'localhost',
       '[::1]'
     ]);
-    return allowed.has(h);
+    if (allowed.has(h)) return true;
+
+    const allowedHosts = this.getAllowedHostsList();
+    if (allowedHosts.length > 0) {
+      if (allowedHosts.includes('*') && Boolean(this.getConfiguredPassword())) {
+        return true;
+      }
+      for (const entry of allowedHosts) {
+        if (entry === h || entry === hostnameOnly) {
+          return true;
+        }
+      }
+    }
+
+    // When intentionally bound to a non-loopback host WITH password protection, allow direct IP/host access
+    if (!isLoopbackHost(this.host) && Boolean(this.getConfiguredPassword())) {
+      return this.host === '0.0.0.0' || this.host === '::' || hostnameOnly === this.host.toLowerCase();
+    }
+
+    return false;
   }
 
-  private isAllowedOrigin(origin: string | undefined): boolean {
+  private isAllowedOrigin(origin: string | undefined, reqHost?: string): boolean {
     if (!origin) return true;
     try {
       const u = new URL(origin);
-      const validProtocol = u.protocol === 'http:';
-      const validHost = u.hostname === '127.0.0.1' || u.hostname === 'localhost' || u.hostname === '::1' || u.hostname === '[::1]';
-      const validPort = String(u.port || '80') === String(this.port);
-      return validProtocol && validHost && validPort;
+      const isStrictLoopbackMode = isLoopbackHost(this.host) && this.getAllowedHostsList().length === 0;
+      if (isStrictLoopbackMode) {
+        const validProtocol = u.protocol === 'http:';
+        const validHost = u.hostname === '127.0.0.1' || u.hostname === 'localhost' || u.hostname === '::1' || u.hostname === '[::1]';
+        const validPort = String(u.port || '80') === String(this.port);
+        return validProtocol && validHost && validPort;
+      }
+      // Remote / reverse proxy mode: strict same-origin matching against validated Host header
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+      if (reqHost && u.host.toLowerCase() === reqHost.trim().toLowerCase()) {
+        return true;
+      }
+      return false;
     } catch {
       return false;
     }
   }
 
-  private applySecurityHeaders(res: http.ServerResponse, origin?: string): void {
+  private applySecurityHeaders(res: http.ServerResponse, origin?: string, reqHost?: string): void {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'no-referrer');
@@ -217,19 +373,19 @@ export class WebServer {
       'Content-Security-Policy',
       "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
     );
-    // Strict loopback same-origin CORS only (NEVER wildcard '*')
-    if (origin && this.isAllowedOrigin(origin)) {
+    // Strict same-origin CORS only (NEVER wildcard '*')
+    if (origin && this.isAllowedOrigin(origin, reqHost)) {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
     }
   }
 
   private async handleHttpRequest(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
     const originHeader = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
     const secFetchSite = typeof req.headers['sec-fetch-site'] === 'string' ? req.headers['sec-fetch-site'].toLowerCase() : '';
-    this.applySecurityHeaders(res, originHeader);
+    this.applySecurityHeaders(res, originHeader, req.headers.host);
 
     // 1. Block DNS rebinding via strict Host validation
     if (!this.isAllowedHostHeader(req.headers.host)) {
@@ -239,7 +395,7 @@ export class WebServer {
     }
 
     // 2. Reject cross-origin browser requests (blocks CSRF / cross-site local API hijacking)
-    if (originHeader && !this.isAllowedOrigin(originHeader)) {
+    if (originHeader && !this.isAllowedOrigin(originHeader, req.headers.host)) {
       res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ success: false, error: 'Cross-origin request rejected' }));
       return;
@@ -262,6 +418,96 @@ export class WebServer {
     } catch {
       res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ success: false, error: 'Malformed request URL' }));
+      return;
+    }
+
+    // 2.5 Unauthenticated Health Check (for Docker HEALTHCHECK / uptime probes)
+    if (parsedUrl.pathname === '/api/health' && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(
+        JSON.stringify({
+          success: true,
+          ok: true,
+          status: 'up',
+          uptimeSeconds: Math.floor((Date.now() - this.startedAtMs) / 1000)
+        })
+      );
+      return;
+    }
+
+    // 2.6 Built-in Web UI Authentication Routes
+    if (parsedUrl.pathname === '/api/auth/web/status' && req.method === 'GET') {
+      const authRequired = Boolean(this.getConfiguredPassword());
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(
+        JSON.stringify({
+          success: true,
+          authRequired,
+          authenticated: authRequired ? this.isRequestAuthenticated(req) : true
+        })
+      );
+      return;
+    }
+
+    if (parsedUrl.pathname === '/api/auth/web/login' && req.method === 'POST') {
+      const configuredPw = this.getConfiguredPassword();
+      if (!configuredPw) {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ success: true, authRequired: false, authenticated: true }));
+        return;
+      }
+
+      const clientIp = String(req.socket?.remoteAddress || 'unknown');
+      const existingRate = this.failedLoginAttempts.get(clientIp);
+      if (existingRate && Date.now() < existingRate.resetAt && existingRate.count >= 10) {
+        const retrySec = Math.max(1, Math.ceil((existingRate.resetAt - Date.now()) / 1000));
+        res.writeHead(429, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ success: false, error: `登录失败次数过多，请在 ${retrySec} 秒后再试` }));
+        return;
+      }
+
+      let loginBody: any = {};
+      try {
+        loginBody = await this.readRequestBody(req, 16 * 1024);
+      } catch {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ success: false, error: '请求格式无效' }));
+        return;
+      }
+
+      const provided = typeof loginBody?.password === 'string' ? loginBody.password : '';
+      if (!provided || !sha256Equal(provided, configuredPw)) {
+        const rateRes = this.checkAndRecordLoginAttempt(clientIp, false);
+        this.ctx.logger.warn('WEB_AUTH_LOGIN_FAILED', { ip: clientIp });
+        res.writeHead(rateRes.allowed ? 401 : 429, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ success: false, error: rateRes.allowed ? '访问密码错误' : `登录失败次数过多，请稍后重试` }));
+        return;
+      }
+
+      this.checkAndRecordLoginAttempt(clientIp, true);
+      const token = this.createSessionToken(configuredPw);
+      this.ctx.logger.info('WEB_AUTH_LOGIN_SUCCESS', { ip: clientIp });
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Set-Cookie': `${WEB_AUTH_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${WEB_AUTH_TTL_SECONDS}`
+      });
+      res.end(JSON.stringify({ success: true, authenticated: true }));
+      return;
+    }
+
+    if (parsedUrl.pathname === '/api/auth/web/logout' && req.method === 'POST') {
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Set-Cookie': `${WEB_AUTH_COOKIE_NAME}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`
+      });
+      res.end(JSON.stringify({ success: true, authenticated: false }));
+      return;
+    }
+
+    // 2.7 Enforce Authentication on all protected /api/* routes & SSE events
+    if (parsedUrl.pathname.startsWith('/api/') && !this.isRequestAuthenticated(req)) {
+      res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ success: false, error: 'AUTH_REQUIRED', authRequired: true }));
       return;
     }
 

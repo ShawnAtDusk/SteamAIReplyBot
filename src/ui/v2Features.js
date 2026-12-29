@@ -1568,6 +1568,10 @@
           cancelled: '<span class="badge badge-secondary">✖ 已取消</span>'
         };
 
+        const revisited = Number(c.revisited_count || 0);
+        const revisitRate = sent + mod > 0 ? Math.round((revisited / (sent + mod)) * 100) : 0;
+        const revisitBadge = revisited > 0 ? ` <span class="badge-chip chip-revisit">🎉 已回访 ${revisited} (${revisitRate}%)</span>` : '';
+
         return `
           <tr>
             <td>
@@ -1577,7 +1581,7 @@
             <td>
               <div class="outreach-progress-wrap">
                 <div class="outreach-progress-bar"><div class="outreach-progress-fill" style="width:${pct}%"></div></div>
-                <div class="text-xs text-muted mt-1">成功 ${sent}${mod ? ` · 审核中 ${mod}` : ''} · 待发 ${pending}${failed ? ` · 失败 ${failed}` : ''} / 共 ${c.total_count}</div>
+                <div class="text-xs text-muted mt-1">成功 ${sent}${mod ? ` · 审核中 ${mod}` : ''} · 待发 ${pending}${failed ? ` · 失败 ${failed}` : ''} / 共 ${c.total_count}${revisitBadge}</div>
               </div>
             </td>
             <td><small class="font-mono">${Number(c.min_delay_sec || 90)}~${Number(c.max_delay_sec || 240)}s</small></td>
@@ -1618,11 +1622,14 @@
               ? ` <a href="${esc(redirectHref)}" target="_blank" rel="noopener noreferrer" class="badge-chip chip-redirect">↪ 作品送达</a>`
               : ' <span class="badge-chip chip-redirect">↪ 作品送达</span>')
           : '';
+        const revisitedBadge = t.revisited_at
+          ? ` <span class="badge-chip chip-revisit" title="已于 ${esc(fmtDate(t.revisited_at))} 回访留言">🎉 已回访</span>`
+          : '';
         return `
           <tr>
             <td><b>${esc(t.display_name || t.steam_id)}</b><div class="text-xs text-muted font-mono">${esc(t.steam_id)}</div></td>
             <td class="text-break">${esc(t.message_text)}</td>
-            <td>${stMap[t.status] || esc(t.status)}${targetBadge}${t.error_message ? `<div class="text-xs text-danger mt-1">${esc(t.error_message)}</div>` : ''}</td>
+            <td>${stMap[t.status] || esc(t.status)}${targetBadge}${revisitedBadge}${t.error_message ? `<div class="text-xs text-danger mt-1">${esc(t.error_message)}</div>` : ''}</td>
             <td><small>${esc(fmtDate(t.sent_at || t.scheduled_at))}</small></td>
           </tr>
         `;
@@ -1761,6 +1768,307 @@
     setupOutreachHandlers();
   }
 
+  // ------------------------------------------------------------------------
+  // 8. V2.3 Web UI Auth Gate, Trend Chart, AI Presets/Prompt, Notify & Backup
+  // ------------------------------------------------------------------------
+  let currentTrendDays = 14;
+  let webAuthRequired = false;
+
+  const AI_PRESETS = {
+    deepseek: { url: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+    openai: { url: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+    siliconflow: { url: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen2.5-7B-Instruct' },
+    openrouter: { url: 'https://openrouter.ai/api/v1', model: 'deepseek/deepseek-chat' },
+    ollama: { url: 'http://127.0.0.1:11434/v1', model: 'qwen2.5:7b' }
+  };
+
+  function showWebAuthOverlay(show) {
+    const ov = document.getElementById('web-auth-overlay');
+    if (ov) ov.classList.toggle('active', Boolean(show));
+    const logoutBtn = document.getElementById('btn-header-web-logout');
+    if (logoutBtn) logoutBtn.style.display = webAuthRequired && !show ? 'inline-flex' : 'none';
+  }
+
+  async function checkWebAuthOnBoot() {
+    try {
+      const res = await fetch('/api/auth/web/status');
+      if (!res.ok) return true;
+      const data = await res.json();
+      webAuthRequired = Boolean(data.authRequired);
+      if (data.authRequired && !data.authenticated) {
+        showWebAuthOverlay(true);
+        return false;
+      }
+      showWebAuthOverlay(false);
+      return true;
+    } catch {
+      return true;
+    }
+  }
+
+  function setupWebAuthOverlay() {
+    const form = document.getElementById('web-auth-form');
+    const errEl = document.getElementById('web-auth-error');
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pw = document.getElementById('web-auth-password-input')?.value || '';
+      const btn = document.getElementById('btn-web-auth-submit');
+      if (btn) btn.disabled = true;
+      if (errEl) errEl.style.display = 'none';
+      try {
+        const res = await fetch('/api/auth/web/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: pw })
+        });
+        const data = await res.json();
+        if (data.success && data.authenticated) {
+          showWebAuthOverlay(false);
+          toast('登录成功，正在同步数据...', 'success');
+          window.location.reload();
+        } else if (errEl) {
+          errEl.textContent = data.error || '密码错误';
+          errEl.style.display = 'block';
+        }
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = '请求失败: ' + err.message;
+          errEl.style.display = 'block';
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    document.getElementById('btn-header-web-logout')?.addEventListener('click', async () => {
+      try {
+        await fetch('/api/auth/web/logout', { method: 'POST' });
+      } catch {}
+      showWebAuthOverlay(true);
+      disconnectLogStream();
+    });
+  }
+
+  async function fetchTrendStats(daysOverride) {
+    if (daysOverride) currentTrendDays = daysOverride;
+    const container = document.getElementById('trend-chart-container');
+    if (!container) return;
+    try {
+      const res = await fetch(`/api/stats/trend?days=${encodeURIComponent(String(currentTrendDays))}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data.success) return;
+
+      const sum = data.summary || {};
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('trend-sum-total', String(sum.totalReplies || 0));
+      setTxt('trend-sum-saved', `${sum.tokenSavedRate ?? 100}%`);
+      setTxt('trend-sum-local', String(sum.localReplies || 0));
+      setTxt('trend-sum-ai', String(sum.aiReplies || 0));
+      setTxt('trend-sum-spam', String(sum.spamCount || 0));
+
+      const rows = Array.isArray(data.days) ? data.days : [];
+      const maxTotal = Math.max(1, ...rows.map((r) => Number(r.totalReplies || 0)));
+      const w = 760;
+      const h = 150;
+      const padL = 28;
+      const padR = 12;
+      const padT = 14;
+      const padB = 26;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const step = rows.length > 0 ? plotW / rows.length : plotW;
+      const barW = Math.max(4, Math.min(26, step * 0.64));
+
+      const bars = rows
+        .map((r, i) => {
+          const x = padL + i * step + (step - barW) / 2;
+          const localVal = Number(r.localReplies || 0);
+          const aiVal = Number(r.aiReplies || 0);
+          const localH = (localVal / maxTotal) * plotH;
+          const aiH = (aiVal / maxTotal) * plotH;
+          const yLocal = padT + plotH - localH;
+          const yAi = yLocal - aiH;
+          const showLabel = rows.length <= 14 || i % Math.ceil(rows.length / 10) === 0 || i === rows.length - 1;
+          const labelTxt = String(r.date || '').slice(5);
+          return `
+            <g>
+              <title>${esc(r.date)}: 本地 ${localVal} / AI ${aiVal} / 垃圾 ${Number(r.spamCount || 0)}</title>
+              ${localH > 0 ? `<rect x="${x.toFixed(1)}" y="${yLocal.toFixed(1)}" width="${barW.toFixed(1)}" height="${localH.toFixed(1)}" rx="2" fill="#38bdf8" opacity="0.88" />` : ''}
+              ${aiH > 0 ? `<rect x="${x.toFixed(1)}" y="${yAi.toFixed(1)}" width="${barW.toFixed(1)}" height="${aiH.toFixed(1)}" rx="2" fill="#a855f7" opacity="0.9" />` : ''}
+              ${localH === 0 && aiH === 0 ? `<rect x="${x.toFixed(1)}" y="${(padT + plotH - 2).toFixed(1)}" width="${barW.toFixed(1)}" height="2" rx="1" fill="rgba(148,163,184,0.25)" />` : ''}
+              ${showLabel ? `<text x="${(x + barW / 2).toFixed(1)}" y="${h - 6}" text-anchor="middle" fill="#64748b" font-size="10">${esc(labelTxt)}</text>` : ''}
+            </g>
+          `;
+        })
+        .join('');
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" class="trend-svg" preserveAspectRatio="none" role="img" aria-label="互动趋势柱状图">
+          <line x1="${padL}" y1="${padT}" x2="${w - padR}" y2="${padT}" stroke="rgba(148,163,184,0.12)" stroke-dasharray="3 3" />
+          <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="rgba(148,163,184,0.28)" />
+          <text x="${padL - 5}" y="${padT + 4}" text-anchor="end" fill="#64748b" font-size="10">${maxTotal}</text>
+          <text x="${padL - 5}" y="${padT + plotH + 3}" text-anchor="end" fill="#64748b" font-size="10">0</text>
+          ${bars}
+        </svg>
+      `;
+
+      const bdEl = document.getElementById('trend-board-breakdown');
+      if (bdEl) {
+        const boards = Array.isArray(data.boardBreakdown) ? data.boardBreakdown : [];
+        bdEl.innerHTML = boards
+          .map((b) => `<span class="badge-chip chip-board">${esc(b.boardTitle)}: ${Number(b.count || 0)}</span>`)
+          .join('');
+      }
+    } catch {}
+  }
+
+  async function fetchAiPrompt() {
+    const editor = document.getElementById('cfg-ai-prompt-editor');
+    const badge = document.getElementById('ai-prompt-status-badge');
+    if (!editor) return;
+    try {
+      const res = await fetch('/api/ai/prompt');
+      const data = await res.json();
+      if (data.success) {
+        editor.value = data.content || '';
+        if (badge) {
+          badge.className = 'badge ' + (data.isCustom ? 'badge-info' : 'badge-secondary');
+          badge.textContent = data.isCustom ? '已使用自定义提示词' : '默认内置提示词';
+        }
+      }
+    } catch {}
+  }
+
+  function setupSystemOpsHandlers() {
+    setupWebAuthOverlay();
+
+    // Trend day range selector
+    const trendPills = document.querySelectorAll('#trend-days-pills .filter-pill');
+    trendPills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        trendPills.forEach((p) => p.classList.remove('active'));
+        pill.classList.add('active');
+        const days = parseInt(pill.getAttribute('data-tdays') || '14', 10) || 14;
+        fetchTrendStats(days);
+      });
+    });
+
+    // AI provider preset selector
+    document.getElementById('cfg-ai-preset')?.addEventListener('change', (e) => {
+      const key = e.target.value;
+      const preset = AI_PRESETS[key];
+      if (!preset) return;
+      const urlInp = document.getElementById('cfg-deepseek-url');
+      const modelInp = document.getElementById('cfg-deepseek-model');
+      if (urlInp) urlInp.value = preset.url;
+      if (modelInp) modelInp.value = preset.model;
+      toast(`已填入 ${key} 预设，请填好 API Key 后点击保存或测试`, 'info');
+    });
+
+    // AI test button
+    document.getElementById('btn-ai-test')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btn-ai-test');
+      const box = document.getElementById('ai-test-result');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ 测试中...'; }
+      if (box) { box.style.display = 'block'; box.innerHTML = '<div class="guide-box text-xs">正在调用 AI 接口测试回复...</div>'; }
+      try {
+        const res = await fetch('/api/ai/test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            DEEPSEEK_API_KEY: document.getElementById('cfg-deepseek-key')?.value?.trim() || '',
+            DEEPSEEK_MODEL: document.getElementById('cfg-deepseek-model')?.value?.trim() || '',
+            DEEPSEEK_BASE_URL: document.getElementById('cfg-deepseek-url')?.value?.trim() || ''
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          toast(`AI 连通成功 (${data.latencyMs}ms)`, 'success');
+          if (box) {
+            box.innerHTML = `<div class="guide-box text-xs" style="border-left-color:var(--color-success);"><b>✅ 连通成功 (${Number(data.latencyMs || 0)}ms · ${esc(data.model)})：</b>${esc(data.reply)}</div>`;
+          }
+        } else {
+          toast(data.error || 'AI 测试失败', 'danger');
+          if (box) {
+            box.innerHTML = `<div class="guide-box text-xs text-danger" style="border-left-color:var(--color-danger);"><b>❌ 测试失败：</b>${esc(data.error || '未知错误')}</div>`;
+          }
+        }
+      } catch (err) {
+        if (box) box.innerHTML = `<div class="guide-box text-xs text-danger">请求失败: ${esc(err.message)}</div>`;
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🧪 测试 AI 连通'; }
+      }
+    });
+
+    // AI custom prompt load/save/reset
+    document.getElementById('ai-prompt-details')?.addEventListener('toggle', (e) => {
+      if (e.target.open) fetchAiPrompt();
+    });
+    document.getElementById('btn-ai-prompt-save')?.addEventListener('click', async () => {
+      const content = document.getElementById('cfg-ai-prompt-editor')?.value || '';
+      const res = await fetch('/api/ai/prompt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content })
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast(data.message || '提示词已保存', 'success');
+        fetchAiPrompt();
+      } else {
+        toast(data.error || '保存失败', 'danger');
+      }
+    });
+    document.getElementById('btn-ai-prompt-reset')?.addEventListener('click', async () => {
+      if (!confirm('确定恢复为默认内置系统提示词吗？')) return;
+      const res = await fetch('/api/ai/prompt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reset: true })
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast(data.message || '已恢复默认', 'info');
+        fetchAiPrompt();
+      }
+    });
+
+    // Notification test button
+    document.getElementById('btn-notify-test')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btn-notify-test');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ 发送中...'; }
+      try {
+        const res = await fetch('/api/notifications/test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            NOTIFY_WEBHOOK_URL: document.getElementById('cfg-notify-webhook')?.value?.trim() || '',
+            NOTIFY_TELEGRAM_BOT_TOKEN: document.getElementById('cfg-notify-tg-token')?.value?.trim() || '',
+            NOTIFY_TELEGRAM_CHAT_ID: document.getElementById('cfg-notify-tg-chat')?.value?.trim() || '',
+            NOTIFY_BARK_URL: document.getElementById('cfg-notify-bark')?.value?.trim() || ''
+          })
+        });
+        const data = await res.json();
+        toast(data.message || data.error || '测试完成', data.success ? 'success' : 'danger');
+      } catch (err) {
+        toast('通知测试失败: ' + err.message, 'danger');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '📨 发送测试通知'; }
+      }
+    });
+
+    // Hot data backup ZIP export
+    document.getElementById('btn-export-backup')?.addEventListener('click', () => {
+      const inc = document.getElementById('chk-backup-include-secrets')?.checked ? '1' : '0';
+      if (inc === '1' && !confirm('确定在备份 ZIP 中包含明文 API Key 和密码吗？请妥善保管下载文件。')) {
+        return;
+      }
+      window.location.href = `/api/backup/export?includeSecrets=${inc}`;
+      toast('正在生成并下载数据备份 ZIP...', 'info');
+    });
+  }
+
   global.SteamBotV2 = {
     safeUrl,
     setupShellEnhancements,
@@ -1778,6 +2086,10 @@
     fetchBoards,
     fetchDormantFriends,
     fetchOutreachCampaigns,
+    checkWebAuthOnBoot,
+    setupSystemOpsHandlers,
+    fetchTrendStats,
+    fetchAiPrompt,
     connectLogStream,
     disconnectLogStream
   };

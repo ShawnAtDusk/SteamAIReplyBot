@@ -143,11 +143,11 @@
             <span class="telemetry-mini-val" id="memory-label">0 MB</span>
           </div>
         </div>
-        <a href="https://github.com/DuskstarXiao/SteamAIReplyBot" target="_blank" rel="noopener noreferrer" class="sidebar-github-link" id="sidebar-github-link" title="访问 GitHub 开源仓库">
+        <a href="https://github.com/ShawnAtDusk/SteamAIReplyBot" target="_blank" rel="noopener noreferrer" class="sidebar-github-link" id="sidebar-github-link" title="访问 GitHub 开源仓库">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
             <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
           </svg>
-          <span class="github-label">DuskstarXiao / GitHub</span>
+          <span class="github-label">ShawnAtDusk / GitHub</span>
           <svg class="external-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
             <polyline points="15 3 21 3 21 9"></polyline>
@@ -206,6 +206,7 @@
           <button class="btn btn-outline-danger btn-sm" id="btn-header-emergency" title="紧急停止全部调度">
             急停
           </button>
+          <button class="btn btn-outline btn-sm" id="btn-header-web-logout" title="锁定并退出远程管理会话" style="display: none;">🔒 锁定</button>
           <button class="btn btn-ghost-danger btn-sm" id="btn-header-exit" title="完全退出后台程序">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
             <span>退出</span>
@@ -413,6 +414,38 @@
                 </div>
               </div>
             </div>
+
+            <!-- V2.3 Interactive Trend & 0-Token Savings Analytics Card -->
+            <div class="card mt-4" id="dashboard-trend-card">
+              <div class="card-header">
+                <div class="card-header-title">
+                  <h3>📊 互动趋势与 0-Token 节省率</h3>
+                  <span class="text-xs text-muted">按时区统计每日回复量（本地规则 vs AI 智能）与来源作品板分布</span>
+                </div>
+                <div class="filter-group" id="trend-days-pills">
+                  <button type="button" class="filter-pill" data-tdays="7">7天</button>
+                  <button type="button" class="filter-pill active" data-tdays="14">14天</button>
+                  <button type="button" class="filter-pill" data-tdays="30">30天</button>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="trend-summary-strip mb-3">
+                  <div class="trend-kpi"><span class="trend-kpi-label">区间总回复</span><b id="trend-sum-total">0</b></div>
+                  <div class="trend-kpi"><span class="trend-kpi-label">0-Token 节省率</span><b id="trend-sum-saved" class="text-success">100%</b></div>
+                  <div class="trend-kpi"><span class="trend-kpi-label">本地规则回复</span><b id="trend-sum-local" class="text-accent">0</b></div>
+                  <div class="trend-kpi"><span class="trend-kpi-label">AI 智能回复</span><b id="trend-sum-ai">0</b></div>
+                  <div class="trend-kpi"><span class="trend-kpi-label">拦截垃圾留言</span><b id="trend-sum-spam" class="text-warning">0</b></div>
+                </div>
+                <div class="trend-chart-wrap" id="trend-chart-container">
+                  <div class="text-muted text-center py-4">正在加载互动趋势数据...</div>
+                </div>
+                <div class="trend-legend-row mt-2">
+                  <span><i class="legend-dot dot-local"></i> 本地规则 (0 Token)</span>
+                  <span><i class="legend-dot dot-ai"></i> AI 智能增强</span>
+                  <div class="trend-board-chips" id="trend-board-breakdown"></div>
+                </div>
+              </div>
+            </div>
           </section>
 
           <!-- ============================================================ -->
@@ -467,6 +500,7 @@
                 </table>
               </div>
             </div>
+
           </section>
 
           <!-- ============================================================ -->
@@ -587,6 +621,7 @@
                 </div>
               </div>
             </div>
+
           </section>
 
           <!-- ============================================================ -->
@@ -728,11 +763,26 @@
 
                 <div class="card mb-3">
                   <div class="card-header">
-                    <h3>🧠 DeepSeek AI 接口配置</h3>
+                    <div class="card-header-title">
+                      <h3>🧠 AI 模型接口配置（兼容 OpenAI 协议）</h3>
+                      <span class="text-xs text-muted">支持 DeepSeek / OpenAI / 硅基流动 / OpenRouter / 本地 Ollama</span>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm" id="btn-ai-test">🧪 测试 AI 连通</button>
                   </div>
                   <div class="card-body form-grid">
                     <div class="form-group span-2">
-                      <label for="cfg-deepseek-key">API Key (DEEPSEEK_API_KEY)</label>
+                      <label for="cfg-ai-preset">快捷服务商预设（选择后自动填入 Base URL 与推荐模型）</label>
+                      <select id="cfg-ai-preset" class="form-control">
+                        <option value="custom">自定义 / 保持当前配置</option>
+                        <option value="deepseek">DeepSeek 官方 (deepseek-chat)</option>
+                        <option value="openai">OpenAI 官方 (gpt-4o-mini)</option>
+                        <option value="siliconflow">硅基流动 SiliconFlow (Qwen/Qwen2.5-7B-Instruct)</option>
+                        <option value="openrouter">OpenRouter (deepseek/deepseek-chat)</option>
+                        <option value="ollama">本地 Ollama (http://127.0.0.1:11434/v1)</option>
+                      </select>
+                    </div>
+                    <div class="form-group span-2">
+                      <label for="cfg-deepseek-key">API Key (DEEPSEEK_API_KEY，本地 Ollama 可留空)</label>
                       <input type="password" id="cfg-deepseek-key" name="DEEPSEEK_API_KEY" placeholder="sk-...">
                     </div>
                     <div class="form-group">
@@ -754,6 +804,22 @@
                         <option value="en">English (en)</option>
                         <option value="ja">日本語 (ja)</option>
                       </select>
+                    </div>
+                    <div class="form-group span-2" id="ai-test-result" style="display: none;"></div>
+                    <div class="form-group span-2">
+                      <details class="advanced-net-details" id="ai-prompt-details">
+                        <summary>📝 自定义 AI 回复系统提示词 (reply-system.txt) · 调教语气与风格</summary>
+                        <div class="advanced-net-body">
+                          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+                            <span class="badge badge-secondary" id="ai-prompt-status-badge">默认内置提示词</span>
+                            <div class="row-action-group">
+                              <button type="button" class="btn btn-xs btn-secondary" id="btn-ai-prompt-reset">↺ 恢复默认</button>
+                              <button type="button" class="btn btn-xs btn-primary" id="btn-ai-prompt-save">💾 保存提示词</button>
+                            </div>
+                          </div>
+                          <textarea id="cfg-ai-prompt-editor" class="font-mono" rows="8" placeholder="加载系统提示词中..."></textarea>
+                        </div>
+                      </details>
                     </div>
                   </div>
                 </div>
@@ -941,27 +1007,120 @@
                   </div>
                 </div>
 
+                <div class="card mb-3" id="settings-notify-card">
+                  <div class="card-header">
+                    <div class="card-header-title">
+                      <h3>🔔 远程消息通知（Webhook / Telegram / Bark）</h3>
+                      <span class="text-xs text-muted">Linux / Docker 后台挂机掉线、熔断、老友召回完成及每日简报自动推送</span>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm" id="btn-notify-test">📨 发送测试通知</button>
+                  </div>
+                  <div class="card-body form-grid">
+                    <div class="form-group checkbox-group span-2">
+                      <label class="toggle-row">
+                        <input type="checkbox" id="cfg-notify-enabled" name="NOTIFY_ENABLED">
+                        <div>
+                          <div class="toggle-title">启用远程通知推送 (NOTIFY_ENABLED)</div>
+                          <div class="toggle-sub">支持同时配置多个通道；同类告警自带 15 分钟冷却去重，避免刷屏</div>
+                        </div>
+                      </label>
+                    </div>
+                    <div class="form-group span-2">
+                      <label for="cfg-notify-webhook">Webhook URL（自动识别 Discord / 飞书 / 钉钉 / Slack / 通用 JSON）</label>
+                      <input type="text" id="cfg-notify-webhook" name="NOTIFY_WEBHOOK_URL" placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/... 或 Discord/钉钉 Webhook">
+                    </div>
+                    <div class="form-group">
+                      <label for="cfg-notify-tg-token">Telegram Bot Token（可选）</label>
+                      <input type="password" id="cfg-notify-tg-token" name="NOTIFY_TELEGRAM_BOT_TOKEN" placeholder="123456:ABC-DEF...">
+                    </div>
+                    <div class="form-group">
+                      <label for="cfg-notify-tg-chat">Telegram Chat ID（可选）</label>
+                      <input type="text" id="cfg-notify-tg-chat" name="NOTIFY_TELEGRAM_CHAT_ID" placeholder="如 123456789">
+                    </div>
+                    <div class="form-group span-2">
+                      <label for="cfg-notify-bark">iOS Bark 推送地址（可选）</label>
+                      <input type="text" id="cfg-notify-bark" name="NOTIFY_BARK_URL" placeholder="https://api.day.app/你的Key">
+                    </div>
+                    <div class="form-group span-2">
+                      <label>触发推送的事件</label>
+                      <div class="notify-events-grid">
+                        <label class="mode-switch-wrap"><input type="checkbox" class="notify-event-chk" value="session_invalid" checked><span>会话失效</span></label>
+                        <label class="mode-switch-wrap"><input type="checkbox" class="notify-event-chk" value="circuit_open" checked><span>触发熔断</span></label>
+                        <label class="mode-switch-wrap"><input type="checkbox" class="notify-event-chk" value="outreach_completed" checked><span>老友召回完成</span></label>
+                        <label class="mode-switch-wrap"><input type="checkbox" class="notify-event-chk" value="daily_summary" checked><span>每日简报</span></label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card mb-3" id="settings-remote-card">
+                  <div class="card-header">
+                    <div class="card-header-title">
+                      <h3>🌐 服务器远程访问与密码保护 (Linux / Docker)</h3>
+                      <span class="text-xs text-muted">修改监听地址/端口重启生效；访问密码保存后立即生效</span>
+                    </div>
+                  </div>
+                  <div class="card-body form-grid">
+                    <div class="form-group">
+                      <label for="cfg-webui-host">监听地址 (WEB_UI_HOST)</label>
+                      <input type="text" id="cfg-webui-host" name="WEB_UI_HOST" placeholder="127.0.0.1（服务器可设 0.0.0.0）">
+                    </div>
+                    <div class="form-group">
+                      <label for="cfg-webui-port">监听端口 (WEB_UI_PORT)</label>
+                      <input type="number" id="cfg-webui-port" name="WEB_UI_PORT" min="0" max="65535" placeholder="3000">
+                    </div>
+                    <div class="form-group">
+                      <label for="cfg-webui-password">管理面板访问密码 (WEB_UI_PASSWORD)</label>
+                      <input type="password" id="cfg-webui-password" name="WEB_UI_PASSWORD" placeholder="绑定非本机地址时必填">
+                    </div>
+                    <div class="form-group">
+                      <label for="cfg-webui-allowed-hosts">反代允许域名 (WEB_UI_ALLOWED_HOSTS，逗号分隔)</label>
+                      <input type="text" id="cfg-webui-allowed-hosts" name="WEB_UI_ALLOWED_HOSTS" placeholder="如 bot.example.com">
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card mb-3" id="settings-backup-card">
+                  <div class="card-header">
+                    <h3>💾 数据备份与迁移</h3>
+                  </div>
+                  <div class="card-body">
+                    <p class="text-sm text-muted mb-3">一键热备份 SQLite 数据库（互动记录、好友称呼记忆、作品监控板、召回批次）、配置文件、学习短语与自定义提示词（使用 <code>VACUUM INTO</code> 不锁库）。</p>
+                    <div class="autostart-actions">
+                      <label class="mode-switch-wrap">
+                        <input type="checkbox" id="chk-backup-include-secrets">
+                        <span>包含敏感密钥（API Key / 密码 / 订阅链接）</span>
+                      </label>
+                      <button type="button" class="btn btn-primary btn-sm" id="btn-export-backup">📦 导出完整数据备份 (ZIP)</button>
+                    </div>
+                  </div>
+                </div>
+
                 <div class="card mb-3">
                   <div class="card-header">
-                    <h3>🚀 Windows 开机自启</h3>
+                    <h3 id="autostart-card-title">🚀 开机自启 / 守护托管</h3>
                     <span class="badge badge-secondary" id="autostart-status-badge">检测中...</span>
                   </div>
                   <div class="card-body">
                     <div class="detail-row">
-                      <span class="detail-label">触发类型</span>
+                      <span class="detail-label">运行平台 / 触发</span>
                       <span class="detail-value" id="autostart-trigger-val">-</span>
                     </div>
                     <div class="detail-row mb-3">
-                      <span class="detail-label">计划任务详情</span>
+                      <span class="detail-label">服务状态详情</span>
                       <span class="detail-value text-muted text-sm" id="autostart-details-val">-</span>
                     </div>
-                    <div class="autostart-actions">
+                    <div class="autostart-actions" id="autostart-windows-actions">
                       <select id="autostart-trigger-select" class="form-control" style="max-width: 360px;">
                         <option value="ONLOGON" selected>用户登录自启 (ONLOGON - 推荐)</option>
                         <option value="ONSTART">系统开机自启 (ONSTART - 无登录挂机)</option>
                       </select>
                       <button type="button" class="btn btn-primary btn-sm" id="btn-autostart-enable">开启自启</button>
                       <button type="button" class="btn btn-secondary btn-sm" id="btn-autostart-disable">禁用自启</button>
+                    </div>
+                    <div id="autostart-linux-box" style="display: none;">
+                      <div class="text-xs text-muted mb-2">检测到 Linux 环境，推荐使用 Docker Compose (<code>restart: unless-stopped</code>) 或下方 <code>systemd</code> 服务单元：</div>
+                      <pre class="code-preview" id="autostart-systemd-preview" style="max-height: 220px;"></pre>
                     </div>
                   </div>
                 </div>
@@ -1011,6 +1170,7 @@
                 </div>
               </div>
             </div>
+
           </section>
 
           <!-- ============================================================ -->
@@ -1185,6 +1345,7 @@
                 <pre id="profile-raw-json" class="code-preview"></pre>
               </div>
             </div>
+
           </section>
 
           <!-- ============================================================ -->
@@ -1447,6 +1608,7 @@
                 </div>
               </div>
             </div>
+
           </section>
 
         </div>
@@ -1549,6 +1711,26 @@
             <button type="button" class="btn btn-secondary" id="visual-modal-cancel-btn">取消</button>
             <button type="submit" class="btn btn-primary" id="visual-modal-submit-btn">保存素材</button>
           </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Remote Web UI Password Login Overlay -->
+  <div class="modal-overlay" id="web-auth-overlay" style="backdrop-filter: blur(12px);">
+    <div class="modal-content modal-sm">
+      <div class="modal-header">
+        <h3>🔒 验证管理面板访问密码</h3>
+      </div>
+      <div class="modal-body">
+        <form id="web-auth-form">
+          <p class="text-sm text-muted mb-3">当前面板已开启远程访问保护（<code>WEB_UI_PASSWORD</code>），请输入密码继续管理。</p>
+          <div class="form-group mb-3">
+            <label for="web-auth-password-input">访问密码</label>
+            <input type="password" id="web-auth-password-input" class="form-control" placeholder="请输入 WEB_UI_PASSWORD" required autocomplete="current-password">
+          </div>
+          <div id="web-auth-error" class="text-xs text-danger mb-2" style="display: none;"></div>
+          <button type="submit" class="btn btn-primary" style="width: 100%;" id="btn-web-auth-submit">🔓 登录控制中心</button>
         </form>
       </div>
     </div>

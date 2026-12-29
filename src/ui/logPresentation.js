@@ -234,6 +234,114 @@ function mapLogToPresentation(log, index) {
         rawJson: rawJson
       };
 
+    case 'OUTREACH_FRIEND_REVISITED':
+      return {
+        id: id,
+        timestamp: timestamp,
+        timeStr: timeStr,
+        title: '召回老友已成功回访！',
+        icon: '🎉',
+        level: 'success',
+        categories: ['all', 'steam', 'task', 'success', 'important'],
+        message: '此前发送召回问候的老友 ' + (details.displayName || details.steamId || '') + ' 已回来留言互动！',
+        isImportant: true,
+        technicalEvent: event,
+        rawDetails: details,
+        rawJson: rawJson
+      };
+
+    case 'NOTIFICATION_SENT':
+      return {
+        id: id,
+        timestamp: timestamp,
+        timeStr: timeStr,
+        title: '远程通知推送成功',
+        icon: '🔔',
+        level: 'info',
+        categories: ['all', 'task', 'success'],
+        message: '已通过 ' + ((details.channels || []).join(', ') || '通知通道') + ' 推送「' + (details.title || details.event || '') + '」。',
+        technicalEvent: event,
+        rawDetails: details,
+        rawJson: rawJson
+      };
+
+    case 'NOTIFICATION_FAILED':
+      return {
+        id: id,
+        timestamp: timestamp,
+        timeStr: timeStr,
+        title: '远程通知推送失败',
+        icon: '🔕',
+        level: 'warn',
+        categories: ['all', 'error'],
+        message: '推送「' + (details.title || details.event || '') + '」失败：' + ((details.errors || []).join('; ') || '请检查通道配置'),
+        technicalEvent: event,
+        rawDetails: details,
+        rawJson: rawJson
+      };
+
+    case 'BACKUP_EXPORTED':
+      return {
+        id: id,
+        timestamp: timestamp,
+        timeStr: timeStr,
+        title: '已导出数据备份',
+        icon: '💾',
+        level: 'success',
+        categories: ['all', 'task', 'success'],
+        message: '已生成备份文件 ' + (details.filename || '') + '（' + Math.round((details.sizeBytes || 0) / 1024) + ' KB）。',
+        technicalEvent: event,
+        rawDetails: details,
+        rawJson: rawJson
+      };
+
+    case 'WEB_AUTH_LOGIN_SUCCESS':
+      return {
+        id: id,
+        timestamp: timestamp,
+        timeStr: timeStr,
+        title: '管理面板远程登录成功',
+        icon: '🔓',
+        level: 'info',
+        categories: ['all', 'task'],
+        message: '来源 IP ' + (details.ip || '-') + ' 已通过密码验证进入管理面板。',
+        technicalEvent: event,
+        rawDetails: details,
+        rawJson: rawJson
+      };
+
+    case 'WEB_AUTH_LOGIN_FAILED':
+      return {
+        id: id,
+        timestamp: timestamp,
+        timeStr: timeStr,
+        title: '管理面板密码验证失败',
+        icon: '🔐',
+        level: 'warn',
+        categories: ['all', 'error', 'important'],
+        message: '来源 IP ' + (details.ip || '-') + ' 尝试登录管理面板但密码错误。',
+        isImportant: true,
+        technicalEvent: event,
+        rawDetails: details,
+        rawJson: rawJson
+      };
+
+    case 'WEB_SERVER_UNPROTECTED_REMOTE_BLOCKED':
+      return {
+        id: id,
+        timestamp: timestamp,
+        timeStr: timeStr,
+        title: '已拦截无密码公网暴露',
+        icon: '🛡️',
+        level: 'warn',
+        categories: ['all', 'error', 'important'],
+        message: '未设置 WEB_UI_PASSWORD 时禁止监听非本机地址 (' + (details.requestedHost || '') + ')，已自动回退至 127.0.0.1。',
+        isImportant: true,
+        technicalEvent: event,
+        rawDetails: details,
+        rawJson: rawJson
+      };
+
     case 'CLASH_SUB_TOGGLED_VIA_API':
       return {
         id: id,

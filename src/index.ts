@@ -183,6 +183,17 @@ async function main() {
     config.EMERGENCY_STOP = true;
     RuntimeControl.update({ emergencyStop: true });
   }
+  const hostIdx = allArgs.indexOf('--host');
+  if (hostIdx >= 0 && allArgs[hostIdx + 1]) {
+    config.WEB_UI_HOST = allArgs[hostIdx + 1].trim();
+  }
+  const portIdx = allArgs.indexOf('--port');
+  if (portIdx >= 0 && allArgs[portIdx + 1]) {
+    const parsedPort = parseInt(allArgs[portIdx + 1], 10);
+    if (Number.isFinite(parsedPort) && parsedPort >= 0 && parsedPort <= 65535) {
+      config.WEB_UI_PORT = parsedPort;
+    }
+  }
 
   // Windows Task Scheduler Autostart commands
   if (args.includes('--autostart-status') || args.includes('--service-status')) {
@@ -528,13 +539,16 @@ async function main() {
       console.log('======================================================\n');
 
       if (!existing?.noUi && /^http:\/\/127\.0\.0\.1:\d+\/?$/.test(existingUrl)) {
-        const { execFile } = require('child_process');
-        if (process.platform === 'win32') {
-          execFile('cmd.exe', ['/c', 'start', '', existingUrl], () => {});
-        } else if (process.platform === 'darwin') {
-          execFile('open', [existingUrl], () => {});
-        } else {
-          execFile('xdg-open', [existingUrl], () => {});
+        const hasDesktop = process.platform !== 'linux' || Boolean(process.env.DISPLAY || process.env.WAYLAND_DISPLAY);
+        if (hasDesktop && !args.includes('--no-browser')) {
+          const { execFile } = require('child_process');
+          if (process.platform === 'win32') {
+            execFile('cmd.exe', ['/c', 'start', '', existingUrl], () => {});
+          } else if (process.platform === 'darwin') {
+            execFile('open', [existingUrl], () => {});
+          } else {
+            execFile('xdg-open', [existingUrl], () => {});
+          }
         }
       }
     }
@@ -564,20 +578,24 @@ async function main() {
           await shutdownHandler('API_EXIT');
         }
       });
-      serverPort = await webServer.start(3000);
-      webUrl = `http://127.0.0.1:${serverPort}`;
+      serverPort = await webServer.start(config.WEB_UI_PORT ?? 3000);
+      webUrl = webServer.getUrl();
       console.log(`[SteamAIReplyBot] 🌐 Web 管理面板已启动: ${webUrl}`);
       writeStartupLog('BOOT_WEB_SERVER', { port: serverPort, url: webUrl });
 
       instanceLock.updateInfo({ url: webUrl, noUi: false });
 
-      const shouldOpenBrowser = !args.includes('--headless-only') && !isBackground;
+      const hasDesktop = process.platform !== 'linux' || Boolean(process.env.DISPLAY || process.env.WAYLAND_DISPLAY);
+      const shouldOpenBrowser = !args.includes('--headless-only') && !args.includes('--no-browser') && !isBackground && hasDesktop;
       if (shouldOpenBrowser) {
-        const { exec } = require('child_process');
-        const startCmd = process.platform === 'win32'
-          ? `start "" "${webUrl}"`
-          : (process.platform === 'darwin' ? `open "${webUrl}"` : `xdg-open "${webUrl}"`);
-        exec(startCmd, () => {});
+        const { execFile } = require('child_process');
+        if (process.platform === 'win32') {
+          execFile('cmd.exe', ['/c', 'start', '', webUrl], () => {});
+        } else if (process.platform === 'darwin') {
+          execFile('open', [webUrl], () => {});
+        } else {
+          execFile('xdg-open', [webUrl], () => {});
+        }
       }
     } catch (err: any) {
       writeStartupLog('WEB_UI_FAILED', { error: err.message });

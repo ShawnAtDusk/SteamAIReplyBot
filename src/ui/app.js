@@ -3,7 +3,7 @@
 // ==========================================================================
 
 const API_BASE = '';
-const GITHUB_REPO_URL = 'https://github.com/DuskstarXiao/SteamAIReplyBot';
+const GITHUB_REPO_URL = 'https://github.com/ShawnAtDusk/SteamAIReplyBot';
 let currentView = 'dashboard';
 let currentTaskFilter = 'all';
 let pollIntervalTimer = null;
@@ -84,24 +84,37 @@ document.addEventListener('DOMContentLoaded', () => {
     if (typeof window.SteamBotV2.setupBoardsAndOutreach === 'function') {
       window.SteamBotV2.setupBoardsAndOutreach();
     }
-    window.SteamBotV2.connectLogStream(handleLiveSseLogEntry);
+    if (typeof window.SteamBotV2.setupSystemOpsHandlers === 'function') {
+      window.SteamBotV2.setupSystemOpsHandlers();
+    }
   }
 
-  // Initial data loading
-  fetchStatus();
-  fetchTasks();
-  fetchSession();
-  fetchLogs();
-  fetchVisualReplies();
-  fetchProfileStatus();
-  fetchAutostartStatus();
-  if (window.SteamBotV2) {
-    window.SteamBotV2.fetchQrAuthStatus(false);
-    window.SteamBotV2.fetchUsers();
-  }
+  const startDataBoot = () => {
+    if (window.SteamBotV2) {
+      window.SteamBotV2.connectLogStream(handleLiveSseLogEntry);
+      window.SteamBotV2.fetchQrAuthStatus(false);
+      window.SteamBotV2.fetchUsers();
+      if (typeof window.SteamBotV2.fetchTrendStats === 'function') {
+        window.SteamBotV2.fetchTrendStats();
+      }
+    }
+    fetchStatus();
+    fetchTasks();
+    fetchSession();
+    fetchLogs();
+    fetchVisualReplies();
+    fetchProfileStatus();
+    fetchAutostartStatus();
+    scheduleNextPollTick();
+  };
 
-  // Sequential non-overlapping polling loop (pauses automatically when tab hidden)
-  scheduleNextPollTick();
+  if (window.SteamBotV2 && typeof window.SteamBotV2.checkWebAuthOnBoot === 'function') {
+    window.SteamBotV2.checkWebAuthOnBoot().then((allowed) => {
+      if (allowed) startDataBoot();
+    });
+  } else {
+    startDataBoot();
+  }
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && !isAppExited) {
       fetchStatus();
@@ -149,6 +162,9 @@ function switchView(viewName) {
     panel.classList.toggle('active', panel.id === `view-${viewName}`);
   });
 
+  if (viewName === 'dashboard' && window.SteamBotV2 && typeof window.SteamBotV2.fetchTrendStats === 'function') {
+    window.SteamBotV2.fetchTrendStats();
+  }
   if (viewName === 'tasks') fetchTasks();
   if (viewName === 'session') {
     fetchSession();
@@ -854,6 +870,30 @@ function populateSettingsForm(cfg) {
   if (elRedirectShared) elRedirectShared.checked = cfg.REDIRECT_RESTRICTED_PROFILE_TO_SHAREDFILE !== false;
   const elRedirectSameOwner = document.getElementById('cfg-redirect-same-owner');
   if (elRedirectSameOwner) elRedirectSameOwner.checked = cfg.REDIRECT_REQUIRE_SAME_OWNER !== false;
+
+  const elWebHost = document.getElementById('cfg-webui-host');
+  if (elWebHost) elWebHost.value = cfg.WEB_UI_HOST || '127.0.0.1';
+  const elWebPort = document.getElementById('cfg-webui-port');
+  if (elWebPort) elWebPort.value = cfg.WEB_UI_PORT ?? 3000;
+  const elWebPw = document.getElementById('cfg-webui-password');
+  if (elWebPw) elWebPw.value = cfg.WEB_UI_PASSWORD || '';
+  const elWebHosts = document.getElementById('cfg-webui-allowed-hosts');
+  if (elWebHosts) elWebHosts.value = cfg.WEB_UI_ALLOWED_HOSTS || '';
+
+  const elNotifyEnabled = document.getElementById('cfg-notify-enabled');
+  if (elNotifyEnabled) elNotifyEnabled.checked = Boolean(cfg.NOTIFY_ENABLED);
+  const elNotifyWebhook = document.getElementById('cfg-notify-webhook');
+  if (elNotifyWebhook) elNotifyWebhook.value = cfg.NOTIFY_WEBHOOK_URL || '';
+  const elNotifyTgToken = document.getElementById('cfg-notify-tg-token');
+  if (elNotifyTgToken) elNotifyTgToken.value = cfg.NOTIFY_TELEGRAM_BOT_TOKEN || '';
+  const elNotifyTgChat = document.getElementById('cfg-notify-tg-chat');
+  if (elNotifyTgChat) elNotifyTgChat.value = cfg.NOTIFY_TELEGRAM_CHAT_ID || '';
+  const elNotifyBark = document.getElementById('cfg-notify-bark');
+  if (elNotifyBark) elNotifyBark.value = cfg.NOTIFY_BARK_URL || '';
+  const enabledEvents = new Set(String(cfg.NOTIFY_EVENTS || 'session_invalid,circuit_open,outreach_completed,daily_summary').split(',').map(s => s.trim()));
+  document.querySelectorAll('.notify-event-chk').forEach(chk => {
+    chk.checked = enabledEvents.has(chk.value);
+  });
 }
 
 function setupSettingsForm() {
@@ -897,7 +937,17 @@ function setupSettingsForm() {
       NICKNAME_INFER_COOLDOWN_DAYS: parseInt(document.getElementById('cfg-nickname-infer-cooldown')?.value || '14', 10),
       MONITOR_OWN_PROFILE: document.getElementById('cfg-monitor-own-profile') ? Boolean(document.getElementById('cfg-monitor-own-profile').checked) : true,
       REDIRECT_RESTRICTED_PROFILE_TO_SHAREDFILE: document.getElementById('cfg-redirect-sharedfile') ? Boolean(document.getElementById('cfg-redirect-sharedfile').checked) : true,
-      REDIRECT_REQUIRE_SAME_OWNER: document.getElementById('cfg-redirect-same-owner') ? Boolean(document.getElementById('cfg-redirect-same-owner').checked) : true
+      REDIRECT_REQUIRE_SAME_OWNER: document.getElementById('cfg-redirect-same-owner') ? Boolean(document.getElementById('cfg-redirect-same-owner').checked) : true,
+      WEB_UI_HOST: document.getElementById('cfg-webui-host')?.value?.trim() || '127.0.0.1',
+      WEB_UI_PORT: parseInt(document.getElementById('cfg-webui-port')?.value || '3000', 10),
+      WEB_UI_PASSWORD: document.getElementById('cfg-webui-password')?.value?.trim() || '',
+      WEB_UI_ALLOWED_HOSTS: document.getElementById('cfg-webui-allowed-hosts')?.value?.trim() || '',
+      NOTIFY_ENABLED: Boolean(document.getElementById('cfg-notify-enabled')?.checked),
+      NOTIFY_WEBHOOK_URL: document.getElementById('cfg-notify-webhook')?.value?.trim() || '',
+      NOTIFY_TELEGRAM_BOT_TOKEN: document.getElementById('cfg-notify-tg-token')?.value?.trim() || '',
+      NOTIFY_TELEGRAM_CHAT_ID: document.getElementById('cfg-notify-tg-chat')?.value?.trim() || '',
+      NOTIFY_BARK_URL: document.getElementById('cfg-notify-bark')?.value?.trim() || '',
+      NOTIFY_EVENTS: Array.from(document.querySelectorAll('.notify-event-chk:checked')).map(el => el.value).join(',')
     };
 
     isSavingConfig = true;
@@ -1575,6 +1625,27 @@ function renderAutostartUI(data) {
   const badge = document.getElementById('autostart-status-badge');
   const trig = document.getElementById('autostart-trigger-val');
   const details = document.getElementById('autostart-details-val');
+  const winActions = document.getElementById('autostart-windows-actions');
+  const linuxBox = document.getElementById('autostart-linux-box');
+  const systemdPre = document.getElementById('autostart-systemd-preview');
+  const titleEl = document.getElementById('autostart-card-title');
+
+  if (data.unsupportedPlatform) {
+    if (titleEl) titleEl.textContent = `🐧 Linux / Docker 守护托管 (${data.platform || 'linux'})`;
+    if (badge) {
+      badge.className = 'badge badge-info';
+      badge.textContent = 'systemd / Docker';
+    }
+    if (trig) trig.textContent = `${data.platform || 'linux'} (非 Windows)`;
+    if (details) details.textContent = data.details || '推荐使用 Docker Compose 或 systemd 管理常驻';
+    if (winActions) winActions.style.display = 'none';
+    if (linuxBox) linuxBox.style.display = 'block';
+    if (systemdPre && data.systemdUnit) systemdPre.textContent = data.systemdUnit;
+    return;
+  }
+
+  if (winActions) winActions.style.display = 'flex';
+  if (linuxBox) linuxBox.style.display = 'none';
   if (badge) {
     if (data.enabled) {
       badge.className = 'badge badge-success';

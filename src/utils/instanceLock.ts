@@ -1,8 +1,24 @@
 import * as net from 'net';
 import * as fs from 'fs';
+import * as path from 'path';
+import * as crypto from 'crypto';
 import { getLockFilePath } from './paths';
 
 export const BOT_INSTANCE_MUTEX_PORT = 31989;
+
+export function resolveMutexPort(): number {
+  const explicitPort = parseInt(process.env.STEAM_BOT_MUTEX_PORT || '', 10);
+  if (Number.isFinite(explicitPort) && explicitPort >= 1024 && explicitPort <= 65535) {
+    return explicitPort;
+  }
+  const customDataDir = (process.env.STEAM_AI_REPLYBOT_DATA_DIR || process.env.STEAM_BOT_DATA_DIR || '').trim();
+  if (customDataDir) {
+    const digest = crypto.createHash('sha256').update(path.resolve(customDataDir)).digest();
+    const offset = digest.readUInt16BE(0) % 1000;
+    return 31990 + offset;
+  }
+  return BOT_INSTANCE_MUTEX_PORT;
+}
 
 export interface InstanceInfo {
   pid: number;
@@ -14,11 +30,13 @@ export interface InstanceInfo {
 export class BotInstanceLock {
   private server: net.Server | null = null;
   private lockFilePath: string;
+  private mutexPort: number;
   private currentInfo: InstanceInfo;
   private acquired: boolean = false;
 
   constructor(noUi: boolean = false) {
     this.lockFilePath = getLockFilePath();
+    this.mutexPort = resolveMutexPort();
     this.currentInfo = {
       pid: process.pid,
       url: noUi ? null : 'http://127.0.0.1:3000',
@@ -76,7 +94,7 @@ export class BotInstanceLock {
           resolve({ acquired: true });
         });
 
-        s.listen(BOT_INSTANCE_MUTEX_PORT, '127.0.0.1');
+        s.listen(this.mutexPort, '127.0.0.1');
       });
 
     const first = await attemptBind();
@@ -121,7 +139,7 @@ export class BotInstanceLock {
         socket.destroy();
         done(this.fallbackReadLockFile());
       });
-      socket.connect(BOT_INSTANCE_MUTEX_PORT, '127.0.0.1');
+      socket.connect(this.mutexPort, '127.0.0.1');
     });
   }
 

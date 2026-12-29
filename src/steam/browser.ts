@@ -113,6 +113,12 @@ export class SteamBrowserManager {
       }
     }
 
+    if (process.platform === 'linux') {
+      if (isEdge) {
+        return `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${majorVersion}.0.0.0 Safari/537.36 Edg/${majorVersion}.0.0.0`;
+      }
+      return `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${majorVersion}.0.0.0 Safari/537.36`;
+    }
     if (isEdge) {
       return `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${majorVersion}.0.0.0 Safari/537.36 Edg/${majorVersion}.0.0.0`;
     }
@@ -249,6 +255,21 @@ export class SteamBrowserManager {
    * Discovers candidate browser executable paths on the current system.
    */
   public static getStandardChromeCandidates(): string[] {
+    if (process.platform === 'linux') {
+      return [
+        '/usr/bin/google-chrome',
+        '/usr/bin/google-chrome-stable',
+        '/usr/bin/chromium',
+        '/usr/bin/chromium-browser',
+        '/snap/bin/chromium'
+      ];
+    }
+    if (process.platform === 'darwin') {
+      return [
+        '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+        '/Applications/Chromium.app/Contents/MacOS/Chromium'
+      ];
+    }
     return [
       'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
       'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
@@ -259,6 +280,15 @@ export class SteamBrowserManager {
   }
 
   public static getStandardEdgeCandidates(): string[] {
+    if (process.platform === 'linux') {
+      return [
+        '/usr/bin/microsoft-edge',
+        '/usr/bin/microsoft-edge-stable'
+      ];
+    }
+    if (process.platform === 'darwin') {
+      return ['/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge'];
+    }
     return [
       'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
       'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
@@ -593,6 +623,7 @@ export class SteamBrowserManager {
       '--disable-gpu',
       '--disable-dev-shm-usage',
       '--no-sandbox',
+      ...(process.platform === 'linux' ? ['--disable-setuid-sandbox'] : []),
       '--disable-extensions',
       '--disable-background-networking',
       '--disable-sync',

@@ -112,7 +112,7 @@ export class SteamAuthStore {
     this.keyPath = path.join(dir, '.session.key');
   }
 
-  private getOrCreateKey(): Buffer {
+  private getOrCreateRawKey(): Buffer {
     const dir = path.dirname(this.keyPath);
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
@@ -128,6 +128,26 @@ export class SteamAuthStore {
       rawKey = crypto.randomBytes(32);
       fs.writeFileSync(this.keyPath, rawKey.toString('hex'), { encoding: 'utf8', mode: 0o600 });
     }
+    return rawKey;
+  }
+
+  /**
+   * V3 Docker/container-safe key derivation: relies solely on persisted `.session.key`
+   * entropy + constant domain tag (+ optional STEAM_BOT_KEY_SALT env), surviving container
+   * rebuilds with ephemeral hostnames or relocated volume paths.
+   */
+  private getV3Key(): Buffer {
+    const rawKey = this.getOrCreateRawKey();
+    const extraSalt = process.env.STEAM_BOT_KEY_SALT || '';
+    const salt = `SteamAIReplyBot:v3:session-store:${extraSalt}`;
+    return crypto.createHash('sha256').update(rawKey).update(salt).digest();
+  }
+
+  /**
+   * Legacy V2 key derivation (kept read-only for transparent backward compatibility).
+   */
+  private getLegacyV2Key(): Buffer {
+    const rawKey = this.getOrCreateRawKey();
     const salt = `SteamAIReplyBot:v2:${os.hostname()}:${path.dirname(this.storePath).toLowerCase()}`;
     return crypto.createHash('sha256').update(rawKey).update(salt).digest();
   }
@@ -143,11 +163,11 @@ export class SteamAuthStore {
     }
     try {
       const envelope = JSON.parse(fs.readFileSync(this.storePath, 'utf8'));
-      if (!envelope || envelope.v !== 2 || !envelope.iv || !envelope.tag || !envelope.data) {
+      if (!envelope || (envelope.v !== 2 && envelope.v !== 3) || !envelope.iv || !envelope.tag || !envelope.data) {
         this.cached = null;
         return null;
       }
-      const key = this.getOrCreateKey();
+      const key = envelope.v === 3 ? this.getV3Key() : this.getLegacyV2Key();
       const iv = Buffer.from(envelope.iv, 'base64');
       const tag = Buffer.from(envelope.tag, 'base64');
       const ciphertext = Buffer.from(envelope.data, 'base64');
@@ -172,7 +192,7 @@ export class SteamAuthStore {
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }
-    const key = this.getOrCreateKey();
+    const key = this.getV3Key();
     const iv = crypto.randomBytes(12);
     const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
     const plaintext = Buffer.from(JSON.stringify(session), 'utf8');
@@ -180,7 +200,7 @@ export class SteamAuthStore {
     const tag = cipher.getAuthTag();
 
     const envelope = {
-      v: 2,
+      v: 3,
       alg: 'aes-256-gcm',
       iv: iv.toString('base64'),
       tag: tag.toString('base64'),

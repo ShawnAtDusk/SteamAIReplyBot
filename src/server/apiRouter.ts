@@ -22,6 +22,7 @@ import { SteamNetworkDiagnostics } from '../steam/networkDiagnostics';
 import { maskSubscriptionUrl } from '../steam/clashSubscriptionManager';
 import { getZonedDateKey } from '../utils/time';
 import { handleManagementRoutes } from './routes/managementRoutes';
+import { handleSystemOpsRoutes } from './routes/systemOpsRoutes';
 
 export interface ApiContext {
   scheduler?: TaskScheduler;
@@ -70,6 +71,24 @@ export class ApiRouter {
       );
       if (mgmtRes) {
         return mgmtRes;
+      }
+
+      // Delegate V2.3 trend analytics, AI prompt/test, notifications, backup export & cross-platform autostart routes
+      const opsRes = await handleSystemOpsRoutes(
+        {
+          db: this.ctx.db,
+          config: this.ctx.config,
+          logger: this.ctx.logger,
+          scheduler: this.ctx.scheduler,
+          commentsRepo: this.commentsRepo,
+          sanitizeConfigForClient: (cfg) => this.sanitizeConfigForClient(cfg)
+        },
+        reqUrl,
+        method,
+        body
+      );
+      if (opsRes) {
+        return opsRes;
       }
 
       // 1. GET /api/status
@@ -315,6 +334,28 @@ export class ApiRouter {
             body.CLASH_SUB_URL = subStr;
           }
         }
+        if (body.WEB_UI_PASSWORD !== undefined) {
+          const pwStr = String(body.WEB_UI_PASSWORD).trim();
+          if (pwStr.includes('****') || pwStr.includes('***')) {
+            delete body.WEB_UI_PASSWORD;
+          } else if (!pwStr && !body.CLEAR_WEB_UI_PASSWORD) {
+            delete body.WEB_UI_PASSWORD;
+          } else {
+            body.WEB_UI_PASSWORD = pwStr;
+          }
+        }
+        for (const secretUrlKey of ['NOTIFY_WEBHOOK_URL', 'NOTIFY_TELEGRAM_BOT_TOKEN', 'NOTIFY_BARK_URL'] as const) {
+          if (body[secretUrlKey] !== undefined) {
+            const valStr = String(body[secretUrlKey]).trim();
+            if (valStr.includes('****') || valStr.includes('***')) {
+              delete body[secretUrlKey];
+            } else if (!valStr && !body[`CLEAR_${secretUrlKey}`]) {
+              delete body[secretUrlKey];
+            } else {
+              body[secretUrlKey] = valStr;
+            }
+          }
+        }
 
         const numericBounds: Record<string, { min: number; max: number }> = {
           CHECK_INTERVAL_MIN_SECONDS: { min: 15, max: 3600 },
@@ -328,7 +369,8 @@ export class ApiRouter {
           AI_REQUEST_DELAY_MS: { min: 0, max: 60000 },
           STEAM_TIMEOUT_MS: { min: 5000, max: 120000 },
           NICKNAME_INFER_MIN_INTERACTIONS: { min: 1, max: 50 },
-          NICKNAME_INFER_COOLDOWN_DAYS: { min: 1, max: 90 }
+          NICKNAME_INFER_COOLDOWN_DAYS: { min: 1, max: 90 },
+          WEB_UI_PORT: { min: 0, max: 65535 }
         };
 
         for (const [k, bounds] of Object.entries(numericBounds)) {
@@ -433,8 +475,34 @@ export class ApiRouter {
           'NICKNAME_INFER_COOLDOWN_DAYS',
           'MONITOR_OWN_PROFILE',
           'REDIRECT_RESTRICTED_PROFILE_TO_SHAREDFILE',
-          'REDIRECT_REQUIRE_SAME_OWNER'
+          'REDIRECT_REQUIRE_SAME_OWNER',
+          'WEB_UI_HOST',
+          'WEB_UI_PORT',
+          'WEB_UI_PASSWORD',
+          'WEB_UI_ALLOWED_HOSTS',
+          'NOTIFY_ENABLED',
+          'NOTIFY_WEBHOOK_URL',
+          'NOTIFY_TELEGRAM_BOT_TOKEN',
+          'NOTIFY_TELEGRAM_CHAT_ID',
+          'NOTIFY_BARK_URL',
+          'NOTIFY_EVENTS'
         ];
+
+        if (body.NOTIFY_ENABLED !== undefined) {
+          body.NOTIFY_ENABLED = Boolean(body.NOTIFY_ENABLED);
+        }
+        if (body.WEB_UI_HOST !== undefined) {
+          body.WEB_UI_HOST = String(body.WEB_UI_HOST).trim() || '127.0.0.1';
+        }
+        if (body.WEB_UI_ALLOWED_HOSTS !== undefined) {
+          body.WEB_UI_ALLOWED_HOSTS = String(body.WEB_UI_ALLOWED_HOSTS).trim();
+        }
+        if (body.NOTIFY_TELEGRAM_CHAT_ID !== undefined) {
+          body.NOTIFY_TELEGRAM_CHAT_ID = String(body.NOTIFY_TELEGRAM_CHAT_ID).trim();
+        }
+        if (body.NOTIFY_EVENTS !== undefined) {
+          body.NOTIFY_EVENTS = String(body.NOTIFY_EVENTS).trim();
+        }
 
         if (body.NICKNAME_INFER_ENABLED !== undefined) {
           body.NICKNAME_INFER_ENABLED = Boolean(body.NICKNAME_INFER_ENABLED);
@@ -704,23 +772,6 @@ export class ApiRouter {
             lastError: this.ctx.scheduler.lastError
           }
         };
-      }
-
-      // 8.5 Autostart Endpoints
-      if (pathname === '/api/autostart/status' && method === 'GET') {
-        const status = WindowsServiceHelper.getAutostartStatus();
-        return { status: 200, data: { success: true, ...status } };
-      }
-
-      if (pathname === '/api/autostart/enable' && method === 'POST') {
-        const trigger = body?.trigger === 'ONLOGON' ? 'ONLOGON' : 'ONSTART';
-        const result = WindowsServiceHelper.enableAutostart({ trigger });
-        return { status: result.success ? 200 : 500, data: result };
-      }
-
-      if (pathname === '/api/autostart/disable' && method === 'POST') {
-        const result = WindowsServiceHelper.disableAutostart();
-        return { status: result.success ? 200 : 500, data: result };
       }
 
       // 9. Session Actions: /api/session/*
@@ -1853,12 +1904,20 @@ export class ApiRouter {
     });
 
     // 10. metadata.json
+    let appVersion = '2.2.0';
+    try {
+      const pkgFile = path.join(getAppRoot(), 'package.json');
+      if (fs.existsSync(pkgFile)) {
+        const parsedPkg = JSON.parse(fs.readFileSync(pkgFile, 'utf8'));
+        if (parsedPkg?.version) appVersion = String(parsedPkg.version);
+      }
+    } catch {}
     const exportedFiles = [...entries.map((e) => e.path), 'metadata.json'];
     entries.push({
       path: 'metadata.json',
       content: JSON.stringify({
         exportedAt: new Date().toISOString(),
-        version: '2.0.0',
+        version: appVersion,
         nodeVersion: process.version,
         platform: process.platform,
         arch: process.arch,
@@ -1882,8 +1941,21 @@ export class ApiRouter {
     if (safeConfig.PROXY_PASSWORD) {
       safeConfig.PROXY_PASSWORD = '****';
     }
+    if (safeConfig.WEB_UI_PASSWORD) {
+      safeConfig.WEB_UI_PASSWORD = '****';
+    }
     if (safeConfig.CLASH_SUB_URL) {
       safeConfig.CLASH_SUB_URL = maskSubscriptionUrl(String(safeConfig.CLASH_SUB_URL));
+    }
+    if (safeConfig.NOTIFY_WEBHOOK_URL) {
+      safeConfig.NOTIFY_WEBHOOK_URL = maskSubscriptionUrl(String(safeConfig.NOTIFY_WEBHOOK_URL));
+    }
+    if (safeConfig.NOTIFY_BARK_URL) {
+      safeConfig.NOTIFY_BARK_URL = maskSubscriptionUrl(String(safeConfig.NOTIFY_BARK_URL));
+    }
+    if (safeConfig.NOTIFY_TELEGRAM_BOT_TOKEN) {
+      const tok = String(safeConfig.NOTIFY_TELEGRAM_BOT_TOKEN).trim();
+      safeConfig.NOTIFY_TELEGRAM_BOT_TOKEN = tok.length > 8 ? `${tok.slice(0, 4)}****${tok.slice(-4)}` : '****';
     }
     return safeConfig;
   }

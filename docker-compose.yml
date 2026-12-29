@@ -1,0 +1,31 @@
+services:
+  steam-ai-reply-bot:
+    build: .
+    # Or use the prebuilt GHCR image after tagging a release:
+    # image: ghcr.io/shawnatdusk/steam-ai-reply-bot:latest
+    container_name: steam-ai-reply-bot
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - TIMEZONE=Asia/Shanghai
+      - TRANSPORT_MODE=http
+      - WEB_UI_HOST=0.0.0.0
+      - WEB_UI_PORT=3000
+      # Required when WEB_UI_HOST is 0.0.0.0 (change this to a strong password!)
+      - WEB_UI_PASSWORD=change-me-strong-password
+      # Optional: comma-separated domain names if placed behind Nginx/Caddy
+      # - WEB_UI_ALLOWED_HOSTS=bot.example.com
+      # Optional: override config via env
+      # - STEAM_PROFILE_URL=https://steamcommunity.com/id/your_id/
+      # - DEEPSEEK_API_KEY=sk-...
+      # - DRY_RUN=false
+      # - NOTIFY_ENABLED=true
+      # - NOTIFY_WEBHOOK_URL=https://...
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"

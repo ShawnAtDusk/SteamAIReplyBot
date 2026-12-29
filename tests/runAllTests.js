@@ -52,7 +52,8 @@ async function run() {
     { name: 'Long-Run Stability, Timeout Guards & Recovery', fn: require('./unit/longRunStabilityAndRecovery.test').runLongRunStabilityAndRecoveryTests },
     { name: 'V2.0 Overhaul Acceptance (Security, Pure HTTP, AI Guard & Rules)', fn: require('./unit/v2OverhaulAcceptance.test').runV2OverhaulAcceptanceTests },
     { name: 'Profile-Wall Nickname Inference & Refactored Web UI', fn: require('./unit/wallNicknameInference.test').runWallNicknameInferenceTests },
-    { name: 'V2.2 Artwork Redirect, Monitored Boards & Dormant Recall Outreach', fn: require('./unit/v22Features.test').runV22FeaturesTests }
+    { name: 'V2.2 Artwork Redirect, Monitored Boards & Dormant Recall Outreach', fn: require('./unit/v22Features.test').runV22FeaturesTests },
+    { name: 'V2.3 Linux Server, Auth, Notifications, Trends, Backup & Revisit', fn: require('./unit/v23LinuxAndEnhancements.test').runV23LinuxAndEnhancementsTests }
   ];
 
   const failedList = [];

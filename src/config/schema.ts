@@ -55,6 +55,20 @@ export interface BotConfig {
   REDIRECT_RESTRICTED_PROFILE_TO_SHAREDFILE?: boolean;
   REDIRECT_REQUIRE_SAME_OWNER?: boolean;
 
+  // V2.3 Web UI Remote Access & Built-in Authentication (Linux / Docker VPS support)
+  WEB_UI_HOST?: string;
+  WEB_UI_PORT?: number;
+  WEB_UI_PASSWORD?: string;
+  WEB_UI_ALLOWED_HOSTS?: string;
+
+  // V2.3 Remote Notification Settings (Webhook / Telegram / Bark)
+  NOTIFY_ENABLED?: boolean;
+  NOTIFY_WEBHOOK_URL?: string;
+  NOTIFY_TELEGRAM_BOT_TOKEN?: string;
+  NOTIFY_TELEGRAM_CHAT_ID?: string;
+  NOTIFY_BARK_URL?: string;
+  NOTIFY_EVENTS?: string;
+
   // Network & Isolated Proxy Settings (for CN cloud servers without Steam++ GUI)
   CLASH_SUB_ENABLED?: boolean;
   CLASH_SUB_URL?: string;
@@ -118,6 +132,18 @@ export const DEFAULT_CONFIG: BotConfig = {
   MONITOR_OWN_PROFILE: true,
   REDIRECT_RESTRICTED_PROFILE_TO_SHAREDFILE: true,
   REDIRECT_REQUIRE_SAME_OWNER: true,
+
+  WEB_UI_HOST: '127.0.0.1',
+  WEB_UI_PORT: 3000,
+  WEB_UI_PASSWORD: '',
+  WEB_UI_ALLOWED_HOSTS: '',
+
+  NOTIFY_ENABLED: false,
+  NOTIFY_WEBHOOK_URL: '',
+  NOTIFY_TELEGRAM_BOT_TOKEN: '',
+  NOTIFY_TELEGRAM_CHAT_ID: '',
+  NOTIFY_BARK_URL: '',
+  NOTIFY_EVENTS: 'session_invalid,circuit_open,outreach_completed,daily_summary',
 
   CLASH_SUB_ENABLED: false,
   CLASH_SUB_URL: '',
