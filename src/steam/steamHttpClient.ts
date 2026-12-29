@@ -99,10 +99,14 @@ export function parseSteamCommentsHtml(commentsHtml: string): ParsedSteamComment
 
   for (const el of els) {
     const commentId = (el.getAttribute('id') || el.getAttribute('data-commentid') || '').trim();
-    const authorLink = el.querySelector('.commentthread_author_link, .author a, .commentthread_comment_author a');
+    const authorLink =
+      el.querySelector('.commentthread_author_link') ||
+      el.querySelector('.author a') ||
+      el.querySelectorAll('.commentthread_comment_author a').find((a) => (a.text || '').trim().length > 0) ||
+      null;
     const avatarLink = el.querySelector('.commentthread_comment_avatar a, .commentthread_avatar a');
 
-    const commenterName = (authorLink?.text || '').trim() || 'Unknown';
+    const commenterName = (authorLink?.text || '').replace(/\s+/g, ' ').trim() || 'Unknown';
     const authorHref = (authorLink?.getAttribute('href') || '').trim();
     const avatarHref = (avatarLink?.getAttribute('href') || '').trim();
     const commenterProfileUrl = authorHref || avatarHref || '';
@@ -1718,7 +1722,7 @@ export class SteamHttpClient {
         }
         // Also inspect raw anchor hrefs inside self-comment elements
         for (const el of doc.querySelectorAll('.commentthread_comment').slice(0, 8)) {
-          const authorLink = el.querySelector('.commentthread_author_link, .author a');
+          const authorLink = el.querySelector('.commentthread_author_link') || el.querySelector('.author a');
           const href = authorLink?.getAttribute('href') || '';
           const rawMini = authorLink?.getAttribute('data-miniprofile') || '';
           let cSid = '';
@@ -1756,5 +1760,54 @@ export class SteamHttpClient {
     } catch {}
 
     return candidates;
+  }
+
+  /**
+   * Lightweight pure-HTTP fetch of a friend's public Steam profile summary & recent games.
+   * Used for 3-in-1 AI nickname inference (bio + displayName + wall comments) and natural game banter.
+   */
+  public async fetchFriendProfileBrief(
+    steamId64: string,
+    timeoutMs: number = 5000
+  ): Promise<{ ok: boolean; displayName?: string; bio?: string; recentGames: string[]; inGame?: string; error?: string }> {
+    if (!/^\d{17}$/.test(steamId64)) {
+      return { ok: false, recentGames: [], error: 'INVALID_STEAMID64' };
+    }
+    try {
+      const res = await this.request(`https://steamcommunity.com/profiles/${steamId64}/?l=schinese`, {
+        method: 'GET',
+        timeoutMs
+      });
+      if (!res.body || res.statusCode >= 400) {
+        return { ok: false, recentGames: [], error: `HTTP_${res.statusCode}` };
+      }
+      const doc = parseHtml(res.body);
+      const displayName = (doc.querySelector('.actual_persona_name')?.text || '').replace(/\s+/g, ' ').trim();
+      const rawBio = (doc.querySelector('.profile_summary')?.text || '')
+        .replace(/\r?\n/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const bio = rawBio.length > 0 && rawBio !== 'No information given.' && rawBio !== '此用户没有填写个人资料。'
+        ? rawBio.slice(0, 300)
+        : undefined;
+      const inGameRaw = (doc.querySelector('.profile_in_game_name')?.text || '').replace(/\s+/g, ' ').trim();
+      const recentGames: string[] = [];
+      for (const el of doc.querySelectorAll('.recent_game .game_name a')) {
+        const g = (el.text || '').replace(/\s+/g, ' ').trim();
+        if (g && !recentGames.includes(g)) {
+          recentGames.push(g);
+          if (recentGames.length >= 3) break;
+        }
+      }
+      return {
+        ok: true,
+        displayName: displayName || undefined,
+        bio,
+        recentGames,
+        inGame: inGameRaw || undefined
+      };
+    } catch (err: any) {
+      return { ok: false, recentGames: [], error: err?.message || String(err) };
+    }
   }
 }

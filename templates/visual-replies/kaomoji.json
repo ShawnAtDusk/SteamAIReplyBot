@@ -2,7 +2,7 @@
   {
     "id": "kaomoji_chill_wave",
     "type": "kaomoji",
-    "content": "(・ω・)ノ +rep 祝今天游戏顺风！",
+    "content": "(｡･ω･)ﾉﾞ +rep 祝今天把把顺风～",
     "enabled": true,
     "tags": [
       "warm",
@@ -15,12 +15,12 @@
     ],
     "style": "single_line",
     "weight": 25,
-    "description": "日常招手 +rep"
+    "description": "日系招手 +rep"
   },
   {
     "id": "kaomoji_cat_rep",
     "type": "kaomoji",
-    "content": "(˶˃ ᵕ ˂˶) +rep 主页很帅，谢谢留言～",
+    "content": "(˶˃ ᵕ ˂˶) +rep 主页很有质感～",
     "enabled": true,
     "tags": [
       "happy",
@@ -32,13 +32,13 @@
       "playful"
     ],
     "style": "single_line",
-    "weight": 22,
-    "description": "夸赞回评颜文字"
+    "weight": 24,
+    "description": "清爽夸赞颜文字"
   },
   {
     "id": "kaomoji_thumbs_gg",
     "type": "kaomoji",
-    "content": "( •̀ ω •́ )✧ +rep GGWP，有空一起开黑！",
+    "content": "( •̀ ω •́ )✧ +rep GGWP，有空一起开黑",
     "enabled": true,
     "tags": [
       "cheer",
@@ -50,13 +50,13 @@
       "playful"
     ],
     "style": "single_line",
-    "weight": 20,
-    "description": "开黑鼓励颜文字"
+    "weight": 22,
+    "description": "开黑元气颜文字"
   },
   {
     "id": "kaomoji_comfy_cat",
     "type": "kaomoji",
-    "content": "ฅ^•ﻌ•^ฅ +rep 祝每天都开心，把把连胜～",
+    "content": "ฅ^•ﻌ•^ฅ +rep 祝游戏顺心、欧气满满",
     "enabled": true,
     "tags": [
       "cute",
@@ -68,7 +68,7 @@
       "warm"
     ],
     "style": "single_line",
-    "weight": 18,
-    "description": "猫猫颜文字 +rep"
+    "weight": 20,
+    "description": "猫爪欧气颜文字"
   }
 ]

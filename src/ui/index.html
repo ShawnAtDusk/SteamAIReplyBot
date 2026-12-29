@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Steam AI Reply Bot · 智能留言控制中心</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261229b">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230b1220'/><circle cx='50' cy='50' r='34' fill='none' stroke='%2338bdf8' stroke-width='7'/><circle cx='50' cy='50' r='13' fill='%2338bdf8'/></svg>">
 </head>
 <body>
@@ -752,11 +752,33 @@
                     </div>
                     <div class="form-group">
                       <label for="cfg-nickname-infer-min">常互评触发阈值 (互动次数 NICKNAME_INFER_MIN_INTERACTIONS)</label>
-                      <input type="number" id="cfg-nickname-infer-min" name="NICKNAME_INFER_MIN_INTERACTIONS" min="1" max="50" placeholder="3">
+                      <input type="number" id="cfg-nickname-infer-min" name="NICKNAME_INFER_MIN_INTERACTIONS" min="1" max="50" placeholder="2">
                     </div>
                     <div class="form-group">
                       <label for="cfg-nickname-infer-cooldown">同好友扫描冷却天数 (NICKNAME_INFER_COOLDOWN_DAYS)</label>
                       <input type="number" id="cfg-nickname-infer-cooldown" name="NICKNAME_INFER_COOLDOWN_DAYS" min="1" max="90" placeholder="14">
+                    </div>
+                    <div class="form-group checkbox-group span-2">
+                      <label class="toggle-row">
+                        <input type="checkbox" id="cfg-always-address-friends" name="ALWAYS_ADDRESS_KNOWN_FRIENDS" checked>
+                        <div>
+                          <div class="toggle-title">已知称呼老友每次回复自然带上称呼</div>
+                          <div class="toggle-sub">AI 回复时会优先把称呼融入句中；若极少数情况漏掉，自动在句首轻补（不影响点阵/表情画回复）</div>
+                        </div>
+                      </label>
+                    </div>
+                    <div class="form-group checkbox-group span-2">
+                      <label class="toggle-row">
+                        <input type="checkbox" id="cfg-friend-games-enabled" name="FRIEND_GAMES_CONTEXT_ENABLED" checked>
+                        <div>
+                          <div class="toggle-title">读取老友近期常玩游戏（24 小时缓存）</div>
+                          <div class="toggle-sub">仅对 ≥2 次互动老友生效，聊到游戏相关话题时 AI 可自然顺嘴提一句对方正在玩/近期常玩的游戏</div>
+                        </div>
+                      </label>
+                    </div>
+                    <div class="form-group span-2">
+                      <label for="cfg-own-steam-emoticons">己方 Steam 库存原生表情代码（可选，空格或逗号分隔）</label>
+                      <input type="text" id="cfg-own-steam-emoticons" name="OWN_STEAM_EMOTICONS" placeholder="例如：:steamhappy: :steambored: :steammocking:">
                     </div>
                   </div>
                 </div>
@@ -776,13 +798,13 @@
                         <option value="custom">自定义 / 保持当前配置</option>
                         <option value="deepseek">DeepSeek 官方 (deepseek-chat)</option>
                         <option value="openai">OpenAI 官方 (gpt-4o-mini)</option>
-                        <option value="siliconflow">硅基流动 SiliconFlow (Qwen/Qwen2.5-7B-Instruct)</option>
+                        <option value="siliconflow">硅基流动 SiliconFlow (推荐 Qwen/Qwen3-8B，免费)</option>
                         <option value="openrouter">OpenRouter (deepseek/deepseek-chat)</option>
                         <option value="ollama">本地 Ollama (http://127.0.0.1:11434/v1)</option>
                       </select>
                     </div>
                     <div class="form-group span-2">
-                      <label for="cfg-deepseek-key">API Key (DEEPSEEK_API_KEY，本地 Ollama 可留空)</label>
+                      <label for="cfg-deepseek-key">API Key (DEEPSEEK_API_KEY，本地 Ollama 可留空)<span id="cfg-deepseek-key-status" class="badge badge-secondary" style="margin-left:6px;font-weight:normal;"></span></label>
                       <input type="password" id="cfg-deepseek-key" name="DEEPSEEK_API_KEY" placeholder="sk-...">
                     </div>
                     <div class="form-group">
@@ -805,7 +827,41 @@
                         <option value="ja">日本語 (ja)</option>
                       </select>
                     </div>
+                    <div class="form-group span-2">
+                      <label for="cfg-ai-routing-policy">AI 回复积极度 (AI_ROUTING_POLICY)</label>
+                      <select id="cfg-ai-routing-policy" name="AI_ROUTING_POLICY" class="form-control">
+                        <option value="balanced">省 Token 均衡模式（高频短语走本地规则，复杂聊天走 AI）</option>
+                        <option value="ai_first">AI 优先智能模式（免费模型推荐：除垃圾广告、表情画与纯 +rep 外全走 AI）</option>
+                      </select>
+                    </div>
                     <div class="form-group span-2" id="ai-test-result" style="display: none;"></div>
+                    <div class="form-group span-2">
+                      <details class="advanced-net-details" id="ai-fallback-details" open>
+                        <summary>⚡ 备用 / 高阶 AI 模型与智能分层路由（推荐：硅基主力 + DeepSeek 升级兜底）</summary>
+                        <div class="advanced-net-body form-grid">
+                          <div class="form-group span-2">
+                            <label for="cfg-ai-fallback-policy">双模型路由策略 (AI_FALLBACK_POLICY)</label>
+                            <select id="cfg-ai-fallback-policy" name="AI_FALLBACK_POLICY" class="form-control">
+                              <option value="smart_tier">智能分层 + 故障兜底（推荐：日常走主模型，星标/5次+老友/长段玩梗/提问/拟称呼走高阶模型）</option>
+                              <option value="fallback_only">仅故障兜底（主模型报错/限速/空回复时自动切备用模型）</option>
+                              <option value="primary_flagship">高阶为主 + 免费兜底（优先调用下方高阶模型，故障时切回主模型）</option>
+                            </select>
+                          </div>
+                          <div class="form-group span-2">
+                            <label for="cfg-fallback-ai-key">备用 / 高阶 API Key (FALLBACK_AI_API_KEY，例如 DeepSeek 官方 Key)<span id="cfg-fallback-ai-key-status" class="badge badge-secondary" style="margin-left:6px;font-weight:normal;"></span></label>
+                            <input type="password" id="cfg-fallback-ai-key" name="FALLBACK_AI_API_KEY" placeholder="sk-...">
+                          </div>
+                          <div class="form-group">
+                            <label for="cfg-fallback-ai-model">备用 / 高阶模型名称 (FALLBACK_AI_MODEL)</label>
+                            <input type="text" id="cfg-fallback-ai-model" name="FALLBACK_AI_MODEL" placeholder="deepseek-chat">
+                          </div>
+                          <div class="form-group">
+                            <label for="cfg-fallback-ai-url">备用 / 高阶 Base URL (FALLBACK_AI_BASE_URL)</label>
+                            <input type="text" id="cfg-fallback-ai-url" name="FALLBACK_AI_BASE_URL" placeholder="https://api.deepseek.com/v1">
+                          </div>
+                        </div>
+                      </details>
+                    </div>
                     <div class="form-group span-2">
                       <details class="advanced-net-details" id="ai-prompt-details">
                         <summary>📝 自定义 AI 回复系统提示词 (reply-system.txt) · 调教语气与风格</summary>
@@ -1740,7 +1796,7 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="logPresentation.js"></script>
-  <script src="v2Features.js"></script>
-  <script src="app.js"></script>
+  <script src="v2Features.js?v=20261229b"></script>
+  <script src="app.js?v=20261229b"></script>
 </body>
 </html>

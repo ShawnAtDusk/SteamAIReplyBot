@@ -1,7 +1,7 @@
 {
   "name": "steam-ai-reply-bot",
-  "version": "2.3.0",
-  "description": "Production long-running low-resource Steam AI comment reply bot for Windows & Linux/Docker (V2.3 Pure HTTP, Remote Auth, Notifications, Trends & Hot Backup)",
+  "version": "2.4.0",
+  "description": "Lightweight Steam profile comment auto-reply bot with dual-model AI (Qwen3 + DeepSeek), living-human context, pure HTTP engine (~45MB RAM), QR login, Web UI & Docker.",
   "main": "dist/index.js",
   "scripts": {
     "login": "node dist/index.js --login",
@@ -17,11 +17,19 @@
   },
   "keywords": [
     "steam",
-    "bot",
+    "steam-bot",
+    "steam-comment-bot",
+    "steam-profile",
+    "auto-reply",
     "deepseek",
+    "qwen",
+    "siliconflow",
     "ai",
     "automation",
     "steam-session",
+    "docker",
+    "linux",
+    "web-ui",
     "playwright"
   ],
   "author": "ShawnAtDusk",

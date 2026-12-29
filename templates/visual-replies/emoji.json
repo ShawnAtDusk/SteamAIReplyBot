@@ -1,56 +1,131 @@
 [
   {
-    "id": "emoji_gaming_vibes",
+    "id": "emoji_pixel_pastel_heart",
     "type": "emoji",
-    "content": "🎮 +rep GGWP! 祝排位连胜、箱箱出金 ✨🏆",
+    "content": "⠀⠀🌸💗⠀⠀💗🌸\n⠀💗🎀💖💗💖🎀💗\n⠀🌸💖⠀⠀⠀⠀💖🌸\n⠀⠀💗🌸⠀⠀🌸💗\n⠀⠀⠀💖⠀⠀💖\n⠀⠀⠀⠀💗💗\n⠀⠀⠀⠀⠀🌸",
     "enabled": true,
     "tags": [
-      "gaming",
-      "victory",
-      "vibes"
+      "pixel_art",
+      "heart",
+      "flower",
+      "cute",
+      "warm"
     ],
     "mood": [
-      "playful",
-      "happy"
+      "happy",
+      "friendly",
+      "warm",
+      "cute"
     ],
-    "style": "combo",
-    "weight": 22,
-    "description": "排位连胜出金 Emoji"
+    "style": "pixel_art",
+    "weight": 26,
+    "description": "粉樱蝴蝶结爱心表情画"
   },
   {
-    "id": "emoji_bro_fist",
+    "id": "emoji_pixel_starry_moon",
     "type": "emoji",
-    "content": "🤝🔥 +rep 靠谱好兄弟，祝天天顺风！",
+    "content": "⠀⠀⠀✨🌙✨\n⠀🌟⠀⠀💫⠀⠀⭐\n✨⠀⠀☁️⠀⠀☁️⠀⠀✨\n⠀⭐⠀⠀🌌⠀⠀🌟\n⠀⠀⠀✨💫✨",
     "enabled": true,
     "tags": [
-      "gaming",
-      "rep",
-      "bro"
+      "pixel_art",
+      "star",
+      "moon",
+      "sparkle"
     ],
     "mood": [
+      "warm",
+      "happy",
+      "positive",
+      "relaxing"
+    ],
+    "style": "pixel_art",
+    "weight": 24,
+    "description": "星月夜空表情画"
+  },
+  {
+    "id": "emoji_pixel_rainbow_heart",
+    "type": "emoji",
+    "content": "⠀⠀❤️🧡⠀⠀💛💚\n⠀❤️🧡💛💚💙💜\n⠀🧡💛💚💙💜💗\n⠀⠀💛💚💙💜💗\n⠀⠀⠀💚💙💜\n⠀⠀⠀⠀💙💜\n⠀⠀⠀⠀⠀💗",
+    "enabled": true,
+    "tags": [
+      "pixel_art",
+      "heart",
+      "rainbow",
+      "cute"
+    ],
+    "mood": [
+      "happy",
+      "playful",
       "friendly",
       "positive"
     ],
-    "style": "combo",
-    "weight": 20,
-    "description": "好兄弟碰拳 +rep"
+    "style": "pixel_art",
+    "weight": 25,
+    "description": "彩虹渐变爱心像素画"
   },
   {
-    "id": "emoji_cozy_coffee",
+    "id": "emoji_pixel_crown_trophy",
     "type": "emoji",
-    "content": "☕🎧 +rep 主页很有品味，祝游戏愉快～",
+    "content": "⠀⠀⠀⠀👑✨\n⠀⠀⭐🏆🏆⭐\n⠀🔥✨💎✨🔥\n⠀⠀⠀⭐🏆⭐\n⠀⠀🎮+rep🎮",
     "enabled": true,
     "tags": [
-      "cozy",
-      "warm",
-      "gaming"
+      "pixel_art",
+      "gaming",
+      "victory",
+      "star",
+      "rep"
+    ],
+    "mood": [
+      "playful",
+      "positive",
+      "happy",
+      "cool"
+    ],
+    "style": "pixel_art",
+    "weight": 24,
+    "description": "皇冠奖杯排位连胜画"
+  },
+  {
+    "id": "emoji_pixel_sakura_wreath",
+    "type": "emoji",
+    "content": "⠀⠀⠀🌸🎀🌸\n⠀🌷✨⠀⠀✨🌷\n🌸⠀⠀💖💖⠀⠀🌸\n⠀🌷✨⠀⠀✨🌷\n⠀⠀⠀🌸✨🌸",
+    "enabled": true,
+    "tags": [
+      "pixel_art",
+      "flower",
+      "heart",
+      "cute",
+      "warm"
     ],
     "mood": [
       "warm",
-      "relaxing"
+      "cute",
+      "friendly",
+      "happy"
     ],
-    "style": "combo",
-    "weight": 18,
-    "description": "休闲听歌打游戏氛围"
+    "style": "pixel_art",
+    "weight": 24,
+    "description": "樱花蝴蝶结花环画"
+  },
+  {
+    "id": "emoji_gaming_vibes",
+    "type": "emoji",
+    "content": "⠀⠀⠀✨🎮✨\n⠀⭐⠀⠀🏆⠀⠀⭐\n✨⠀+rep GGWP⠀✨\n⠀⠀💎🔥💎",
+    "enabled": true,
+    "tags": [
+      "pixel_art",
+      "gaming",
+      "victory",
+      "vibes",
+      "rep"
+    ],
+    "mood": [
+      "playful",
+      "happy",
+      "positive"
+    ],
+    "style": "pixel_art",
+    "weight": 20,
+    "description": "手柄奖杯 +rep 像素框"
   }
 ]

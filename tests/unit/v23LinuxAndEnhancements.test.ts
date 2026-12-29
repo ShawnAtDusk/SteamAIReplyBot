@@ -16,6 +16,14 @@ import { PromptManager } from '../../src/ai/prompt';
 import { WindowsServiceHelper } from '../../src/utils/service';
 import { resolveMutexPort } from '../../src/utils/instanceLock';
 import { Logger } from '../../src/utils/logger';
+import { parseSteamCommentsHtml } from '../../src/steam/steamHttpClient';
+import { VisualExpressionDetector } from '../../src/rules/visualExpressionDetector';
+import { ReplyStrategyEngine } from '../../src/reply/replyStrategy';
+import { DeepSeekClient } from '../../src/ai/deepseek';
+import { TieredAiRouter } from '../../src/ai/tieredAiRouter';
+import { buildHumanContext, ensureNicknameIncluded } from '../../src/reply/humanContextBuilder';
+import { WallNicknameInferrer } from '../../src/reply/wallNicknameInferrer';
+import { NicknameMemoryRepository } from '../../src/db/repositories/nicknameMemory';
 
 export async function runV23LinuxAndEnhancementsTests(): Promise<void> {
   console.log('--- Running V2.3 Linux Server, Auth, Notifications, Trends, Backup & Revisit Tests ---');
@@ -362,6 +370,149 @@ export async function runV23LinuxAndEnhancementsTests(): Promise<void> {
 
     const uiAppJs = fs.readFileSync(path.join(rootDir, 'src/ui/app.js'), 'utf8');
     assert.ok(uiAppJs.includes('https://github.com/ShawnAtDusk/SteamAIReplyBot'));
+
+    // =========================================================================
+    // 7. Author Parser Fix, Emoji Pixel Art Mirroring, <think> Stripping & AI_ROUTING_POLICY
+    // =========================================================================
+    const steamHtmlSample = `
+      <div class="commentthread_comment" id="comment_999111222">
+        <div class="commentthread_comment_content">
+          <div class="commentthread_comment_author">
+            <a href="https://steamcommunity.com/profiles/76561199098242559" data-miniprofile="1137976831">
+              <img src="https://avatars.fastly.steamstatic.com/abc.jpg" />
+            </a>
+            <a class="hoverunderline commentthread_author_link" href="https://steamcommunity.com/profiles/76561199098242559" data-miniprofile="1137976831">
+              <bdi>凤梨罐头</bdi>
+            </a>
+          </div>
+          <div class="commentthread_comment_text">很高兴认识潇潇</div>
+        </div>
+      </div>`;
+    const parsedComments = parseSteamCommentsHtml(steamHtmlSample);
+    assert.strictEqual(parsedComments.length, 1);
+    assert.strictEqual(parsedComments[0].commenterName, '凤梨罐头', 'Must select .commentthread_author_link instead of empty avatar anchor');
+
+    const pwn3dHeartArt = [
+      '⠀⠀⠀💛🌸💗⠀⠀⠀⠀⠀⠀💗🌸💛',
+      '⠀❤️🎀💜🎀🧡⠀⠀🧡🎀💜🎀❤️',
+      '⠀🌸🎀⠀⠀⠀⠀🎀💙🎀⠀⠀⠀⠀🎀🌸',
+      '⠀💛🌸⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀🌸💛',
+      '⠀⠀⠀💜🎀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀🎀💜',
+      '⠀⠀⠀⠀⠀❤️🧡⠀⠀⠀⠀⠀⠀🧡❤️',
+      '⠀⠀⠀⠀⠀⠀⠀🌸🎀⠀⠀🎀🌸',
+      '⠀⠀⠀⠀⠀⠀⠀⠀⠀💗💜💗',
+      '⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀💛'
+    ].join('\n');
+    const heartVr = VisualExpressionDetector.detect(pwn3dHeartArt);
+    assert.strictEqual(heartVr.isVisualExpression, true);
+    assert.strictEqual(heartVr.subtype, 'emoji_pixel_art', 'Braille-blank-spaced colorful emoji heart art must be classified as emoji_pixel_art');
+    const heartPlan = ReplyStrategyEngine.plan({
+      commentId: 'c_heart',
+      commenterName: 'pwn3d_07',
+      commenterSteamId: '76561198068503751',
+      commenterProfileUrl: 'https://steamcommunity.com/id/pwn3d_07',
+      content: pwn3dHeartArt,
+      classification: {
+        category: heartVr.subtype,
+        confidence: heartVr.confidence,
+        language: 'zh',
+        isVisualExpression: true,
+        isSpam: false
+      },
+      visualResult: heartVr,
+      decision: { type: 'visual_expression', action: 'LOCAL_REPLY', confidence: 0.99, reason: heartVr.subtype }
+    });
+    assert.strictEqual(heartPlan.libraryType, 'emoji', 'Emoji pixel art must mirror with emoji pixel art library');
+    assert.strictEqual(heartPlan.strategy, 'MIRROR');
+
+    const rawWithThink = '<think>用户发了个奶龙梗，挺可爱的</think>\nSure! Here is the JSON:\n```json\n{"category":"normal_conversation","language":"zh","confidence":0.95,"reply":"哈哈两吨奶龙太爽了！"}\n```';
+    const extractedJson = JSON.parse(DeepSeekClient.extractJsonPayload(rawWithThink));
+    assert.strictEqual(extractedJson.reply, '哈哈两吨奶龙太爽了！');
+
+    const aiPolicySrv = new WebServer({ db, config: { ...DEFAULT_CONFIG, AI_ROUTING_POLICY: 'ai_first' }, logger });
+    assert.ok(aiPolicySrv);
+    assert.ok(uiHtml.includes('id="cfg-ai-routing-policy"'), 'Settings UI must expose AI_ROUTING_POLICY selector');
+
+    // =========================================================================
+    // 8. Dual-Model TieredAiRouter, HumanContextBuilder & 3-in-1 Nickname Inference
+    // =========================================================================
+    const routerCfg: BotConfig = {
+      ...DEFAULT_CONFIG,
+      DEEPSEEK_API_KEY: 'sk-primary-test',
+      DEEPSEEK_MODEL: 'Qwen/Qwen3-8B',
+      FALLBACK_AI_API_KEY: 'sk-flagship-test',
+      FALLBACK_AI_MODEL: 'deepseek-chat',
+      AI_FALLBACK_POLICY: 'smart_tier'
+    };
+    const fakePrimary = new DeepSeekClient('sk-primary-test', 'Qwen/Qwen3-8B');
+    const router = new TieredAiRouter(fakePrimary, routerCfg, logger);
+    assert.strictEqual(router.choosePreferredTier('嗨！', { interactionCount: 1 }), 'primary');
+    assert.strictEqual(router.choosePreferredTier('嗨！', { isFavorite: true }), 'fallback');
+    assert.strictEqual(router.choosePreferredTier('你好呀', { interactionCount: 5 }), 'fallback');
+    assert.strictEqual(router.choosePreferredTier('这游戏怎么调画质？', { interactionCount: 1 }), 'fallback');
+    assert.strictEqual(router.choosePreferredTier('今天天气真不错呀哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈'), 'fallback');
+
+    // Failover: primary fails -> fallback succeeds seamlessly
+    let primaryCalls = 0;
+    let fallbackCalls = 0;
+    (fakePrimary as any).generateReply = async () => { primaryCalls++; return null; };
+    (router.getFallbackClient() as any).generateReply = async () => {
+      fallbackCalls++;
+      return { category: 'greeting', language: 'zh', confidence: 0.95, reply: '老猫，你好呀！', learnablePhrases: [] };
+    };
+    const failoverRes = await router.generateReply('你好呀', '老猫', '', { interactionCount: 1 });
+    assert.strictEqual(primaryCalls, 1);
+    assert.strictEqual(fallbackCalls, 1);
+    assert.strictEqual(failoverRes.fellBack, true);
+    assert.strictEqual(failoverRes.tier, 'fallback');
+    assert.strictEqual(failoverRes.response?.reply, '老猫，你好呀！');
+
+    // HumanContextBuilder & ensureNicknameIncluded
+    const hCtx = buildHumanContext({
+      resolvedNickname: '凤梨',
+      resolvedNicknameSource: 'wall_inferred',
+      alwaysAddressKnownFriends: true,
+      interactionCount: 6,
+      isFavorite: true,
+      lastInteractionAt: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
+      recentTurns: [{ content: '晚上打CS吗', reply: '来呀！', created_at: nowIso, replied_at: nowIso }],
+      recentOutgoingReplies: ['哈哈太有意思了'],
+      recentGames: ['Counter-Strike 2'],
+      timezone: 'Asia/Shanghai',
+      ownSteamEmoticons: ':steamhappy:'
+    });
+    assert.ok(hCtx.includes('必带称呼要求'));
+    assert.ok(hCtx.includes('铁哥们'));
+    assert.ok(hCtx.includes('绝对不要说“好久不见”'));
+    assert.ok(hCtx.includes('Counter-Strike 2'));
+    assert.ok(hCtx.includes('防复读清单'));
+    assert.strictEqual(ensureNicknameIncluded('哈哈太有意思了', '凤梨', 'zh'), '凤梨，哈哈太有意思了');
+    assert.strictEqual(ensureNicknameIncluded('凤梨你太强啦', '凤梨', 'zh'), '凤梨你太强啦');
+    assert.strictEqual(ensureNicknameIncluded('  ∧,,,∧\n( •_• )', '凤梨', 'zh'), '  ∧,,,∧\n( •_• )');
+
+    // 3-in-1 WallNicknameInferrer using bio/displayName when wall comments are empty
+    const nmRepo = new NicknameMemoryRepository(db);
+    const inferrer = new WallNicknameInferrer(null, nmRepo, null, logger);
+    inferrer.setHighPrecisionChatFn(async () =>
+      JSON.stringify({ nickname: '阿星', confidence: 0.85, reason: '简介自称叫我阿星', matchedIndices: [] })
+    );
+    const bioInferRes = await inferrer.inferForUser({
+      steamId: '76561198000000951',
+      displayName: '✦ StarrySky_99 ★',
+      useAi: true,
+      autoApply: true,
+      force: true,
+      fetchCommentsFn: async () => ({ ok: true, comments: [] }),
+      fetchProfileBriefFn: async () => ({ ok: true, displayName: '✦ StarrySky_99 ★', bio: '平时打瓦，叫我阿星就行', recentGames: ['VALORANT'] })
+    });
+    assert.strictEqual(bioInferRes.ok, true);
+    assert.strictEqual(bioInferRes.found, true);
+    assert.strictEqual(bioInferRes.nickname, '阿星');
+    assert.strictEqual(bioInferRes.applied, true);
+
+    // Masking check for FALLBACK_AI_API_KEY in config & backup
+    assert.ok(uiHtml.includes('id="cfg-fallback-ai-key"'), 'Settings UI must expose FALLBACK_AI_API_KEY input');
+    assert.ok(uiHtml.includes('id="cfg-always-address-friends"'), 'Settings UI must expose ALWAYS_ADDRESS_KNOWN_FRIENDS toggle');
 
     console.log('V2.3 Linux Server & Enhancements Tests Passed!');
   } finally {

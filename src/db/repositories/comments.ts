@@ -448,4 +448,56 @@ export class CommentsRepository {
       }
     };
   }
+
+  /**
+   * Returns the most recent conversation turns (visitor comment + our reply) with a specific friend,
+   * ordered oldest-to-newest for coherent LLM context memory.
+   */
+  public getRecentConversationWithUser(
+    steamId: string,
+    limit: number = 4
+  ): Array<{ content: string; reply: string; created_at: string; replied_at: string | null }> {
+    if (!steamId) return [];
+    const safeLimit = Math.max(1, Math.min(10, Math.round(limit)));
+    try {
+      const rows = this.db
+        .prepare(`
+          SELECT content, COALESCE(reply, '') AS reply, created_at, replied_at
+          FROM comments
+          WHERE commenter_steam_id = ?
+            AND COALESCE(reply_source, '') != 'IMPORT_EXISTING'
+            AND status IN ('replied', 'queued', 'sending', 'submitted_moderation_pending')
+          ORDER BY created_at DESC
+          LIMIT ?
+        `)
+        .all(steamId, safeLimit) as Array<{ content: string; reply: string; created_at: string; replied_at: string | null }>;
+      return rows.reverse();
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * Returns the most recent outgoing reply texts across all friends for anti-repetition guidance.
+   */
+  public getRecentOutgoingReplies(limit: number = 10): string[] {
+    const safeLimit = Math.max(1, Math.min(20, Math.round(limit)));
+    try {
+      const rows = this.db
+        .prepare(`
+          SELECT reply
+          FROM comments
+          WHERE status = 'replied'
+            AND COALESCE(reply_source, '') NOT IN ('IMPORT_EXISTING', 'VISUAL_LIBRARY', 'VISUAL_GENERATOR')
+            AND reply IS NOT NULL
+            AND TRIM(reply) != ''
+          ORDER BY COALESCE(replied_at, updated_at, created_at) DESC
+          LIMIT ?
+        `)
+        .all(safeLimit) as Array<{ reply: string }>;
+      return rows.map((r) => String(r.reply || '').trim()).filter(Boolean);
+    } catch {
+      return [];
+    }
+  }
 }

@@ -44,6 +44,20 @@ export interface BotConfig {
   // Transport Engine Mode: 'auto' (pure HTTP when steam-session token/cookies available, browser fallback), 'http', or 'browser'
   TRANSPORT_MODE?: 'auto' | 'http' | 'browser';
 
+  // AI Routing Aggressiveness: 'balanced' (save tokens via local phrases) or 'ai_first' (use AI for almost all natural text)
+  AI_ROUTING_POLICY?: 'balanced' | 'ai_first';
+
+  // Dual-Model Tiered Routing & Auto-Fallback (e.g. free SiliconFlow primary + DeepSeek flagship backup)
+  FALLBACK_AI_API_KEY?: string;
+  FALLBACK_AI_BASE_URL?: string;
+  FALLBACK_AI_MODEL?: string;
+  AI_FALLBACK_POLICY?: 'fallback_only' | 'smart_tier' | 'primary_flagship';
+
+  // Human-Like Living Context Settings
+  ALWAYS_ADDRESS_KNOWN_FRIENDS?: boolean;
+  FRIEND_GAMES_CONTEXT_ENABLED?: boolean;
+  OWN_STEAM_EMOTICONS?: string;
+
   // Frequent Friend Profile-Wall Nickname Inference Settings
   NICKNAME_INFER_ENABLED?: boolean;
   NICKNAME_INFER_MIN_INTERACTIONS?: number;
@@ -123,9 +137,19 @@ export const DEFAULT_CONFIG: BotConfig = {
   BROWSER_MODE: 'AUTO',
   HEADLESS: true,
   TRANSPORT_MODE: 'auto',
+  AI_ROUTING_POLICY: 'balanced',
+
+  FALLBACK_AI_API_KEY: '',
+  FALLBACK_AI_BASE_URL: 'https://api.deepseek.com/v1',
+  FALLBACK_AI_MODEL: 'deepseek-chat',
+  AI_FALLBACK_POLICY: 'smart_tier',
+
+  ALWAYS_ADDRESS_KNOWN_FRIENDS: true,
+  FRIEND_GAMES_CONTEXT_ENABLED: true,
+  OWN_STEAM_EMOTICONS: '',
 
   NICKNAME_INFER_ENABLED: true,
-  NICKNAME_INFER_MIN_INTERACTIONS: 3,
+  NICKNAME_INFER_MIN_INTERACTIONS: 2,
   NICKNAME_INFER_AUTO_APPLY: true,
   NICKNAME_INFER_COOLDOWN_DAYS: 14,
 

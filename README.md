@@ -1,29 +1,35 @@
 # SteamAIReplyBot
 
 <p align="center">
+  <strong>简体中文</strong> | <a href="README.en.md">English</a>
+</p>
+
+<p align="center">
   <img src="src/app.ico" alt="SteamAIReplyBot Logo" width="80" height="80" />
 </p>
 
 <p align="center">
-  <strong>专为 Windows 本机与低配云服务器设计的轻量级 Steam 社区留言板互暖自动回复机器人。</strong><br>
-  <em>Local-first 本地规则优先，AI 智能按需增强，零重复发送风控，支持 Windows 后台静默挂机与可视化 Web 控制面板。</em>
+  <strong>Steam Profile Comment Auto-Reply Bot · 轻量级 Steam 个人资料留言板「活人感」AI 自动互评/回踩机器人</strong><br>
+  <em>免费硅基流动 Qwen3 + DeepSeek 双模型智能分层 · 纯 HTTP 无浏览器挂机（~45MB 内存）· 手机扫码登录 · 老友称呼记忆 · 艺术作品板联动 · Windows / Linux / Docker 全平台</em>
 </p>
 
 <p align="center">
-  <a href="https://github.com/ShawnAtDusk/SteamAIReplyBot"><img src="https://img.shields.io/badge/GitHub-ShawnAtDusk%2FSteamAIReplyBot-blue?logo=github" alt="GitHub Repository" /></a>
-  <a href="#5-三种运行模式"><img src="https://img.shields.io/badge/Mode-Local%200%20Token%20%7C%20AI%20Enhanced-66c0f4.svg" alt="Operational Modes" /></a>
-  <a href="#15-测试与稳定性保证"><img src="https://img.shields.io/badge/Tests-35%2F35%20Passing-brightgreen.svg" alt="Tests" /></a>
-  <a href="#12-windows-后台运行与开机自启动"><img src="https://img.shields.io/badge/Platform-Windows%20x64-0078d4.svg" alt="Platform" /></a>
-  <a href="#17-开源协议"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License" /></a>
+  <a href="https://github.com/ShawnAtDusk/SteamAIReplyBot/releases/latest"><img src="https://img.shields.io/github/v/release/ShawnAtDusk/SteamAIReplyBot?style=flat-square&logo=github&color=38bdf8" alt="Latest Release" /></a>
+  <a href="https://github.com/ShawnAtDusk/SteamAIReplyBot/stargazers"><img src="https://img.shields.io/github/stars/ShawnAtDusk/SteamAIReplyBot?style=flat-square&logo=github&color=f59e0b" alt="GitHub Stars" /></a>
+  <a href="https://github.com/ShawnAtDusk/SteamAIReplyBot/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ShawnAtDusk/SteamAIReplyBot/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status" /></a>
+  <a href="#15-测试与稳定性保证"><img src="https://img.shields.io/badge/Tests-36%2F36%20Passing-22c55e?style=flat-square" alt="Tests" /></a>
+  <a href="#10-快速开始"><img src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20Docker-0078d4?style=flat-square" alt="Platform" /></a>
+  <a href="#方式-c：linux-服务器--docker-挂机部署推荐-vps--nas"><img src="https://img.shields.io/badge/RAM-~45MB%20Pure%20HTTP-8b5cf6?style=flat-square" alt="RAM" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-eab308?style=flat-square" alt="License" /></a>
 </p>
 
 ---
 
 ## 1. 项目一句话定位
 
-**SteamAIReplyBot** 是一款专注于 Steam Profile 社区互暖文化的自动化伴侣。它遵循礼貌互暖准则（**对方前往我的主页留言 $\to$ 机器人前往对方主页留言回复**），采用 **Local-first（本地规则优先）** 架构。绝大多数问候、夸奖、+rep 与表情字符画均以 **0 Token 本地免开销** 完成；仅在遇到复杂长句时按需调用 DeepSeek 大语言模型，并在状态不确定时实行极致保守的失败保护，杜绝重复回复与刷屏风控。
+**SteamAIReplyBot** 是一款开源、低资源、可自托管（Self-hosted）的 **Steam 社区留言板互暖与自动回踩机器人**（Steam Profile Comment Auto-Reply Bot）。它严格遵循 Steam 社区互评礼仪（**对方来我主页留言 → 机器人前往对方主页回踩**），既支持 **0 Token 纯本地规则运行**，也支持 **免费硅基流动 `Qwen/Qwen3-8B` 主力 + DeepSeek 官方 `deepseek-chat` 高阶升级/双向容灾** 的双模型架构，搭配「活人感」上下文记忆引擎、三合一老友称呼拟定、手机 Steam 扫码登录、纯 HTTP 轻引擎（仅约 **45MB 内存**）和五层防重复发送保护。
 
-项目主页：[https://github.com/ShawnAtDusk/SteamAIReplyBot](https://github.com/ShawnAtDusk/SteamAIReplyBot)
+项目主页：[https://github.com/ShawnAtDusk/SteamAIReplyBot](https://github.com/ShawnAtDusk/SteamAIReplyBot) ｜ 下载最新版：[GitHub Releases](https://github.com/ShawnAtDusk/SteamAIReplyBot/releases/latest) ｜ Docker 镜像：`ghcr.io/shawnatdusk/steam-ai-reply-bot:latest`
 
 ---
 
@@ -49,16 +55,17 @@
 
 ## 4. 核心功能
 
+- **双模型智能分层与双向自动容灾 (V2.4)**：支持 `smart_tier` 策略——日常短留言优先走免费主力模型（如 SiliconFlow `Qwen/Qwen3-8B`），星标好友、5 次+ 老友、超过 30 字的长评/玩梗、提问及称呼分析自动升级至高阶模型（如 DeepSeek 官方 `deepseek-chat`）；任意一端限流、超时或报错时自动无缝故障切换。内置 API Key 掩码保护与 WebUI 已配置状态徽章。
+- **「活人感」上下文记忆引擎 (V2.4)**：自动注入最近 **3–4 轮**双向对话记忆、关系层级与真实距上次互动天数（杜绝瞎编「好久不见」）、好友 24 小时缓存的最近/正在玩游戏、近 **8 条**发出回复防复读滑动窗口、时段氛围与随机微风格，以及可选的自有 Steam 原生表情池。
+- **三合一 AI 老友称呼拟定与自动称呼 (V2.4)**：对互动 **≥2 次**的好友，融合「主页其他访客留言 + 个人简介 Bio + 显示昵称」三方线索，经防幻觉校验与安全词过滤提炼亲切称呼；回复老友时自动自然带入称呼，并保留多行点阵画/字符画缩进。支持手动覆盖优先。
+- **点阵画 / 盲文 / 表情画精准识别与高质量回敬 (V2.4)**：修复盲文空白 + Emoji 拼图识别，重绘全套默认 ASCII / 盲文 / 颜文字 / Emoji / Steam 表情素材库，遇到字符画直接以高质量同类作品互动。
+- **纯 HTTP 轻引擎 + 手机 Steam 扫码登录 (V2.3)**：彻底告别笨重 Chromium，Linux / Docker / 1C1G VPS 静默挂机内存仅约 **40~60 MB**；支持终端与 WebUI 手机扫码登录（约 200 天自动续期）。
+- **公网安全访问、告警推送与热备份 (V2.3)**：绑定非本机地址强制要求 `WEB_UI_PASSWORD` 鉴权、反向代理 `Host` 白名单、静态资源 `no-store` + 版本号防 CDN 脏缓存；支持 Webhook（Discord / 飞书 / 钉钉 / Slack）/ Telegram / iOS Bark 告警与日报，以及一键数据热备份与回复趋势图表。
 - **对方主页禁评自动跳转作品板 (V2.2)**：当回访好友关闭个人主页评论时，自动识别其置顶自留评论/简介中的艺术作品或截图链接，经作者归属权与评论开放状态校验后直接前往该作品板留言并核验。
 - **自定义艺术作品 / 截图留言板监控 (V2.2)**：支持添加并同时监控自己的一个或多个 Steam 艺术作品 / 截图留言板（首次自动原子导入历史基线防群发），并可按需单独开关个人主页监控。
-- **久未光顾老友筛选与防风控错峰召回 (V2.2)**：一键筛选过去常互评但久未光顾的老友，支持多模板池、`{nickname}` 智能称呼插值与可选 DeepSeek 轻微润色，低优先级错峰缓发、共享小时/日频控并随时支持暂停/取消。
-- **常互评好友主页留言称呼拟定 (V2.1)**：自动分析常互评好友 Steam 主页上其他访客的称呼习惯，提炼亲切称呼并附带留言证据，支持手动备注覆盖。
-- **Local-first 规则引擎**：精准分类日常打招呼、暖贴回踩、主页夸奖、+rep、颜文字表情与 ASCII / 盲文字符画，本地毫秒级匹配。
-- **AI 智能理解与短语自学习**：复杂或多语言个性化留言由 DeepSeek AI 处理；AI 提炼出的高频短语经过多轮置信度校验后，自动晋升为本地免 Token 规则。
-- **拟人化随机延迟调度**：收到留言后在设定的时间窗口（如 60s ~ 240s）内离散发送，避免瞬间并发引发 Steam 反作弊风控。
-- **频次硬上限熔断**：支持配置每小时发信上限（如 10 条）与每日发信上限（如 50 条），防止短时间内留言突增导致账号被限流。
-- **审核中状态 (Moderation Pending) 深度兼容**：完美支持对方主页开启“留言审核后展示”的特殊机制，不因留言暂未展示而误判重发。
-- **主动节日温暖问候**：支持元旦、除夕、春节等重要节日，仅向近期有良好互动记录的活跃访客发送随机时间点的定制祝福。
+- **久未光顾老友筛选与防风控错峰召回 (V2.2)**：一键筛选过去常互评但久未光顾的老友，支持多模板池、`{nickname}` 智能称呼插值与可选 AI 轻微润色，低优先级错峰缓发、共享小时/日频控并随时支持暂停/取消。
+- **Local-first 规则引擎与 AI 短语自学习**：支持 `balanced`（省 Token 本地优先）与 `ai_first`（免费模型推荐）双策略；AI 提炼出的高频短语经置信度校验后可沉淀为本地免 Token 规则。
+- **拟人化随机延迟、硬上限熔断与审核态兼容**：离散发送窗口、小时/日频控硬上限、`MODERATION_PENDING` 待审核防重发保护，以及活跃访客节日温暖问候。
 - **Windows 隐形静默运行**：原生 C# 启动器封装，无 CMD 黑框打扰，支持通过 Web 界面或命令行一键开关开机自启。
 
 ---
@@ -243,7 +250,7 @@ stateDiagram-v2
 
 最终用户解压即可运行，无需预装 Node.js 或编译环境：
 
-1. 前往 [Releases 页面](https://github.com/ShawnAtDusk/SteamAIReplyBot/releases) 下载最新版本的 Windows 便携包（如 `SteamAIReplyBot-v2.3.0-windows-x64.zip`）；
+1. 前往 [Releases 页面](https://github.com/ShawnAtDusk/SteamAIReplyBot/releases) 下载最新版本的 Windows 便携包（如 `SteamAIReplyBot-v2.4.0-windows-x64.zip`）；
 2. 解压缩至任意目录（建议使用无空格的纯英文路径）；
 3. 复制 `config.example.json` 为 `config.json`，填入您的 Steam 个人主页链接：
    ```json
@@ -279,7 +286,7 @@ npm install
 # 3. 编译 TypeScript 代码
 node scripts/build.js
 
-# 4. 执行全量 32 项自动化测试套件
+# 4. 执行全量 36 项自动化测试套件
 node tests/runAllTests.js
 
 # 5. 首次 Steam 登录向导
@@ -299,18 +306,22 @@ node scripts/package.js
 纯 HTTP 轻引擎无需 Chromium 浏览器，常驻内存仅约 **40~60 MB**：
 
 ```bash
-# 1. 克隆仓库并准备数据目录
+# 方式 1：直接拉取官方多架构镜像（linux/amd64 & linux/arm64）
+docker pull ghcr.io/shawnatdusk/steam-ai-reply-bot:latest
+
+# 方式 2：克隆仓库使用 docker-compose 一键启动
 git clone https://github.com/ShawnAtDusk/SteamAIReplyBot.git
 cd SteamAIReplyBot
 mkdir -p data
 
-# 2. 修改 docker-compose.yml 中的 WEB_UI_PASSWORD（公网绑定必须设置密码）
-# 3. 启动容器
+# 修改 docker-compose.yml 中的 WEB_UI_PASSWORD（公网绑定必须设置密码）后启动
 docker compose up -d
 
-# 4. 终端直接扫码登录 Steam（约 200 天自动无感续期）
+# 终端直接扫码登录 Steam（约 200 天自动无感续期）
 docker exec -it steam-ai-reply-bot node dist/index.js --login-qr
 ```
+
+> **推荐双模型低成本配置**：在 WebUI「AI 设置」中，主模型选择 **硅基流动 `Qwen/Qwen3-8B`**（免费、响应约 3~4s，`AI_ROUTING_POLICY` 设为 `ai_first`），备用/高阶模型填入 **DeepSeek 官方 `deepseek-chat`** 并将策略设为 `smart_tier`。日常短评 0 成本，老友/长评/称呼分析自动享受旗舰文笔与双向容灾。
 
 如需在裸机 Linux 使用 `systemd` 守护，可参考 [deploy/linux/steam-ai-reply-bot.service](deploy/linux/steam-ai-reply-bot.service)；如在境内 Linux 服务器需要内置 Clash/Mihomo 加速，可运行：
 
@@ -331,7 +342,16 @@ bash deploy/linux/install-mihomo.sh
 | `STEAM_PROFILE_URL` | `必填` | 您的 Steam 个人主页链接（用于监听谁来留了言） |
 | `DEEPSEEK_API_KEY` | `选填` | DeepSeek API 密钥（`AI_ENHANCED` 模式必需，纯本地模式可留空） |
 | `DEEPSEEK_MODEL` | `deepseek-chat` | 调用的模型名称 |
-| `DEEPSEEK_BASE_URL` | `https://api.deepseek.com/v1` | API 基础地址（兼容 OpenAI 规范的代理服务） |
+| `DEEPSEEK_BASE_URL` | `https://api.deepseek.com/v1` | 主模型 API 基础地址（兼容硅基流动 / OpenAI / OpenRouter / Ollama） |
+| `AI_ROUTING_POLICY` | `balanced` | AI 触发积极度：`balanced`（省 Token 本地优先）或 `ai_first`（免费模型推荐） |
+| `AI_FALLBACK_POLICY` | `smart_tier` | 双模型策略：`smart_tier`（智能分层+兜底）/ `fallback_only` / `primary_flagship` |
+| `FALLBACK_AI_API_KEY` | `空` | 备用/高阶模型 API Key（如 DeepSeek 官方 Key，配置后自动启用双模型） |
+| `FALLBACK_AI_MODEL` | `deepseek-chat` | 备用/高阶模型名称 |
+| `FALLBACK_AI_BASE_URL` | `https://api.deepseek.com/v1` | 备用/高阶模型 API 基础地址 |
+| `NICKNAME_INFER_MIN_INTERACTIONS` | `2` | 自动执行三合一 AI 称呼分析的最低互动次数门槛 |
+| `ALWAYS_ADDRESS_KNOWN_FRIENDS` | `true` | 对已有专属/拟定称呼的老友每次回复自动自然带入称呼 |
+| `FRIEND_GAMES_CONTEXT_ENABLED` | `true` | 读取并 24h 缓存好友在玩/最近游玩游戏，增强活人感聊天语境 |
+| `OWN_STEAM_EMOTICONS` | `空` | 可选填写你账号拥有的 Steam 原生表情（如 `:steamhappy:,:csgo:`） |
 | `CHECK_INTERVAL_MIN_SECONDS` | `90` | 扫描自己留言板的最小随机间隔（秒） |
 | `CHECK_INTERVAL_MAX_SECONDS` | `180` | 扫描自己留言板的最大随机间隔（秒） |
 | `MIN_REPLY_DELAY_SECONDS` | `60` | 检测到新留言后，前往对方主页回复的最小随机延迟（秒） |
@@ -392,7 +412,9 @@ SteamAIReplyBot/
 ├── .env.example                 # 环境变量模板
 ├── .gitignore                   # Git 提交忽略规则
 ├── LICENSE                      # MIT 授权协议
-├── README.md                    # 本文档
+├── README.md                    # 中文文档
+├── README.en.md                 # English Documentation
+├── deploy/                      # Linux systemd 与 Mihomo 安装脚本
 ├── bootstrap.js                 # 运行时环境引导
 ├── config.example.json          # 核心配置文件模板
 ├── package.json                 # 依赖清单与脚本定义
@@ -401,7 +423,7 @@ SteamAIReplyBot/
 ├── start-background.vbs         # VBS 脚本静默启动器
 ├── tsconfig.json                # TypeScript 编译选项
 ├── prompts/
-│   └── reply-system.txt         # DeepSeek AI 系统提示词模板
+│   └── reply-system.txt         # AI 活人感回复系统提示词模板
 ├── scripts/
 │   ├── build.js                 # TypeScript 编译构建脚本
 │   ├── package.js               # Windows 可执行程序打包脚本
@@ -409,14 +431,14 @@ SteamAIReplyBot/
 ├── src/
 │   ├── index.ts                 # 主程序入口与 CLI 调度器
 │   ├── launcher.cs              # 原生 Windows C# 无黑框静默启动器源码
-│   ├── ai/                      # DeepSeek 客户端、短语提炼自学习器
+│   ├── ai/                      # DeepSeek/兼容客户端、双模型分层路由 tieredAiRouter、短语自学习器
 │   ├── config/                  # 配置加载、类型校验与运行时控制状态机
 │   ├── db/                      # SQLite 数据库引擎与 Repositories 仓储层
-│   ├── reply/                   # 问候策略引擎、昵称解析、视觉字符生成器
+│   ├── reply/                   # 问候策略、活人感上下文 humanContextBuilder、三合一称呼拟定、视觉库
 │   ├── rules/                   # 分类器、Spam 过滤器、字符画与审核探测器
 │   ├── scheduler/               # 任务调度器、延迟队列、频控器、熔断器
-│   ├── server/                  # 轻量 HTTP 控制服务器与 RESTful API 路由
-│   ├── steam/                   # 浏览器管理、会话生命周期、发信传输与反查
+│   ├── server/                  # 轻量 HTTP 控制服务器（含防缓存头）与 RESTful API 路由
+│   ├── steam/                   # 纯 HTTP 客户端、浏览器回退、会话生命周期、发信传输与反查
 │   ├── ui/                      # 极简现代化深色 Web 仪表盘源码 (HTML/CSS/JS)
 │   └── utils/                   # 诊断日志、服务注册、单实例互斥锁、路径解析
 ├── templates/
@@ -424,10 +446,10 @@ SteamAIReplyBot/
 │   ├── favorites.example.json   # 初始特别关注好友模板
 │   ├── phrases.json             # 初始高频互暖短语知识库
 │   ├── reply-templates.json     # 分类问候与夸奖模板库
-│   └── visual-replies/          # 视觉字符艺术分类库 (ASCII/Braille/Emoji 等)
+│   └── visual-replies/          # 视觉字符艺术分类库 (ASCII/Braille/Emoji/Kaomoji/Steam)
 └── tests/
     ├── runAllTests.js           # 自动化测试总运行器
-    └── unit/                    # 32 个核心架构自动化单元测试套件
+    └── unit/                    # 36 个核心架构自动化单元测试套件
 ```
 
 ---
@@ -442,45 +464,34 @@ node tests/runAllTests.js
 
 ```text
 ====================================================
-Summary: 32/32 test suites PASSED
+Summary: 36/36 test suites PASSED
 ====================================================
-[PASS] Suite 1:  Database Migration & Schema Resilience
-[PASS] Suite 2:  Spam & Phishing Detection Accuracy
-[PASS] Suite 3:  Local Rule & Zero-Token Matching
-[PASS] Suite 4:  AI Reply Prompt & Learnable Phrases
-[PASS] Suite 5:  Moderation Pending & Idempotency
-[PASS] Suite 6:  Post-Send Verification & Recovery
-[PASS] Suite 7:  Startup Session Health & Deferred Recovery
-[PASS] Suite 8:  Rate Limiter & Daily Dispatch Hard Caps
-[PASS] Suite 9:  Holiday Engine Discrete Scheduling
-[PASS] Suite 10: Memory Governance & Page Lifecycle Leak
-[PASS] Suite 11: Web Dashboard API & Endpoints
-[PASS] Suite 12: Time Greeting Formatter & Nickname Injection
-[PASS] Suite 13: Visual Expression & Braille Detection
-[PASS] Suite 14: Single Instance Mutex Protection
-[PASS] Suite 15: Safe Retry & Exponential Backoff
-[PASS] Suite 16: Vanity URL Resolution & Cookie Pre-flight
-[PASS] Suite 17: Profile Analysis & Historical Cache
-[PASS] Suite 18: Path Resolution & Environment Fallbacks
-[PASS] Suite 19: CLI Diagnostic Mode & Dry Run Simulation
-[PASS] Suite 20: Playwright Temp Sandbox Isolation
-[PASS] Suite 21: Session Lifecycle & Cookie Refresh
-[PASS] Suite 22: Native C# Launcher Assembly & Flags
-[PASS] Suite 23: Visual Reply Library CRUD Operations
-[PASS] Suite 24: Graceful Stop & Resume Lifecycle Architecture
-[PASS] Suite 25: Windows Background Execution & Autostart Architecture
-[PASS] Suite 26: Startup Recovery & Interactive Login Race Safety
-[PASS] Suite 27: Today Stats & Total Replies Accounting Accuracy
-[PASS] Suite 28: Web UI DOM Hierarchy & Rendering Integrity
-[PASS] Suite 29: Circuit Breaker & Queue Decoupling Acceptance
-[PASS] Suite 30: Browser Profile Recovery & Lifecycle Stability
+[PASS] Suite 1:  Local Classifier & Rule Heuristics
+...
 [PASS] Suite 31: Poll Decoupling, Incremental Catch-up & Diagnostics
-[PASS] Suite 32: Long-Run Stability, Network Diagnostics & Session Recovery
+[PASS] Suite 32: Long-Run Stability, Timeout Guards & Recovery
+[PASS] Suite 33: V2.0 Overhaul Acceptance (Security, Pure HTTP, AI Guard & Rules)
+[PASS] Suite 34: Profile-Wall Nickname Inference & Refactored Web UI
+[PASS] Suite 35: V2.2 Artwork Redirect, Monitored Boards & Dormant Recall Outreach
+[PASS] Suite 36: V2.3 Linux Server, Auth, Notifications, Trends, Backup & Revisit
 ```
 
 ---
 
-## 16. 隐私与安全注意事项
+## 16. 常见问题 (FAQ)
+
+- **使用自动回复机器人会导致 Steam 封号吗？**  
+  本工具仅操作公开的个人主页/作品板留言接口，不碰触钱包、交易、库存或 API Key；同时内置随机拟人延迟、小时/日发信硬上限、五层防重发与熔断保护。建议保持合理的频率上限（如每小时 8~10 条、每日 40~50 条）。
+- **没有付费 DeepSeek API 也能用吗？怎么搭配最划算？**  
+  完全可以。可以选择 `LOCAL_ONLY` 纯本地 0 Token 运行，也可以接入免费的硅基流动 `Qwen/Qwen3-8B` 作为主力；如果手里还有少量 DeepSeek 余额，建议填入 `FALLBACK_AI_API_KEY` 并开启 `smart_tier` 智能分层——日常短评免费跑，老友/长评/称呼分析自动调用 DeepSeek 兜底升级。
+- **1 核 1G 的低配 Linux VPS 能长期挂机吗？**  
+  可以。V2.3+ 默认启用纯 HTTP 轻引擎（无需 Chromium），常驻内存仅约 **40~60 MB**，CPU 平时几乎为 0%，并支持直接 `docker compose up -d` 或 `systemd` 部署。
+- **怎么安全地把 WebUI 挂到公网域名上访问？**  
+  设置 `WEB_UI_PASSWORD` 强密码并在 `WEB_UI_ALLOWED_HOSTS` 中填入你的域名，配合 Caddy / Nginx 反代与 Cloudflare HTTPS；静态资源已返回 `Cache-Control: no-store, private`，避免 CDN 缓存旧前端导致配置显示异常。
+
+---
+
+## 17. 隐私与安全注意事项
 
 1. **绝对不收集、不上报任何敏感数据**：本程序除直接与 Steam Community 网页端（进行留言板读写）及 DeepSeek API（生成回复文本）通信外，**不存在任何第三方服务器通信、遥测或后门**。
 2. **账号与资产绝对安全**：
@@ -490,9 +501,28 @@ Summary: 32/32 test suites PASSED
 
 ---
 
-## 17. 更新日志 (Changelog)
+## 18. 更新日志 (Changelog)
 
-### v1.0.3 (最新更新)
+### v2.4.0 (最新更新)
+- **双模型智能分层与双向自动容灾 (`TieredAiRouter`)**：支持免费主力模型（如 SiliconFlow `Qwen/Qwen3-8B`）+ 高阶旗舰模型（如 DeepSeek 官方 `deepseek-chat`）组合；提供 `smart_tier` / `fallback_only` / `primary_flagship` 三种策略，老友/星标/长评/提问/称呼分析自动升级，单侧故障自动无缝切换。
+- **「活人感」上下文记忆引擎 (`humanContextBuilder`)**：注入最近 3–4 轮对话记忆、关系层级与真实距上次天数、24h 缓存的好友最近/在玩游戏、近 8 条回复防复读窗口、时段氛围与随机微风格，以及可选的自有 Steam 原生表情池。
+- **三合一 AI 老友称呼拟定**：默认触发门槛降至互动 ≥2 次，综合「主页访客留言 + 个人简介 Bio + 显示昵称」并加强防幻觉校验；已知老友回复自动自然带入称呼，且保留多行字符画缩进。
+- **点阵画识别与视觉素材库全面重绘**：修复盲文空白 + Emoji 心形/拼图误判，升级全部 5 类默认字符画库；`Qwen3/3.5` 默认关闭冗余思考链并过滤 `<think>` 标签。
+- **WebUI 防脏缓存与密钥状态徽章**：静态资源返回 `Cache-Control: no-store, no-cache, must-revalidate, private` + 版本号查询参数，彻底避免 Cloudflare 等 CDN 缓存旧版 `app.js`；主/备 API Key 标题旁新增脱敏 `已配置` 状态徽章。
+- **双语文档与 GitHub 检索优化**：新增完整英文文档 [README.en.md](README.en.md)，升级动态徽章、FAQ、配置说明与 `package.json` 关键词。
+
+### v2.3.0
+- **Linux 服务器 / Docker 多架构挂机支持**：新增官方 GHCR 多架构镜像（`linux/amd64`、`linux/arm64`）、`systemd` 服务模板与纯 HTTP 轻引擎（常驻内存约 40~60 MB），支持手机 Steam 扫码登录。
+- **远程安全访问与运维增强**：强制非本机绑定密码鉴权、反向代理 `Host` 白名单、Webhook / Telegram / Bark 告警与日报、回复趋势图表与数据热备份导出，修复 Steam HTTP 评论作者名解析及扫码登录弹窗重复提示。
+
+### v2.2.0
+- **禁评主页自动跳转作品板**：当好友关闭个人主页评论时，自动识别其置顶自留/简介中的艺术作品或截图链接并校验归属后回踩留言。
+- **多作品/截图留言板监控 & 久未光顾老友召回**：支持同时监控多个自定义作品板，以及一键筛选久未互动老友并错峰安全问候。
+
+### v2.0.0
+- **安全与纯 HTTP 架构重构**：引入 `steam-session` 纯 HTTP 轻引擎、五层防重发幂等与 SQLite 仓储加固，全面重构深色 WebUI，新增好友主页称呼拟定（V2.1）及安全审计脚本。
+
+### v1.0.3
 - **内置 Clash 订阅一键加速（嵌入式 Mihomo 内核）**：Web UI 新增「Clash 订阅加速」卡片，支持直接粘贴 Clash / Mihomo 订阅链接或原始节点内容（YAML / Base64 / URI），一键解析节点、测速优选、切换节点与后台开关，仅代理机器人内置浏览器，不影响宿主机全局网络；同时保留内置轻量 Steam 加速（IPv6/IPv4 双栈直连）与手动 `PROXY_SERVER` 选项。
 - **官方 `/comment/Profile/render/` 即时核验与空 DOM 防误重发**：发信后优先通过同源 `XMLHttpRequest` 查询 Steam 官方留言渲染接口秒级核验，并对整页 HTML 返回空/异常 DOM 严格标记 `VERIFY_FAILED` 而非 `NOT_FOUND`，彻底杜绝高流量主页或代理 HTML 波动下的误判 `FAILED` 与重复回复。
 - **HTTP 406 兼容回退、地区受限精准分类与 CDN 超时自愈**：新增 `minimal_fetch` / 原生表单回退、Steam 地区受限（`REGION_BLOCKED`）显式分类（不再误触网络熔断或死循环）、慢速 CDN 超时快速 HTML 会话恢复，以及 Web UI 侧边栏与文档仓库链接更新至 `ShawnAtDusk/SteamAIReplyBot`。
@@ -509,6 +539,6 @@ Summary: 32/32 test suites PASSED
 
 ---
 
-## 18. 开源协议
+## 19. 开源协议
 
 本项目基于 [MIT License](LICENSE) 授权开源，欢迎提交 Issue 与 Pull Request 共同改进！

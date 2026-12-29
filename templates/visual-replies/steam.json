@@ -2,7 +2,7 @@
   {
     "id": "steam_rep_friendly",
     "type": "steam",
-    "content": "★ +rep 靠谱好队友，有空继续开黑！ 🎮",
+    "content": "✦ +rep 靠谱好队友，有空继续开黑",
     "enabled": true,
     "tags": [
       "rep",
@@ -13,12 +13,12 @@
     ],
     "style": "steam_rep",
     "weight": 25,
-    "description": "现代 Steam 好队友 +rep"
+    "description": "现代清爽好队友 +rep"
   },
   {
     "id": "steam_rep_clean",
     "type": "steam",
-    "content": "➕ ʀᴇᴘ  ɴɪᴄᴇ ᴘʀᴏꜰɪʟᴇ & ɢɢᴡᴘ ★",
+    "content": "✦ +ʀᴇᴘ  ɴɪᴄᴇ ᴘʀᴏꜰɪʟᴇ & ɢɢᴡᴘ ✦",
     "enabled": true,
     "tags": [
       "rep",
@@ -29,13 +29,13 @@
       "friendly"
     ],
     "style": "steam_rep",
-    "weight": 22,
-    "description": "经典小型大写字母 +rep"
+    "weight": 24,
+    "description": "精致小型大写字母 +rep"
   },
   {
     "id": "steam_rep_luck",
     "type": "steam",
-    "content": "+rep 好哥们，祝把把顺风不坐牢 ✨",
+    "content": "+rep 祝把把顺风、箱箱出金 ✨",
     "enabled": true,
     "tags": [
       "rep",
@@ -46,7 +46,7 @@
       "friendly"
     ],
     "style": "steam_rep",
-    "weight": 20,
-    "description": "接地气玩家日常 +rep"
+    "weight": 22,
+    "description": "接地气玩家祝福 +rep"
   }
 ]

@@ -1792,7 +1792,7 @@
   const AI_PRESETS = {
     deepseek: { url: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
     openai: { url: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
-    siliconflow: { url: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen2.5-7B-Instruct' },
+    siliconflow: { url: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen3-8B' },
     openrouter: { url: 'https://openrouter.ai/api/v1', model: 'deepseek/deepseek-chat' },
     ollama: { url: 'http://127.0.0.1:11434/v1', model: 'qwen2.5:7b' }
   };

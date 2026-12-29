@@ -2,7 +2,7 @@
   {
     "id": "braille_sparkle_heart",
     "type": "braille",
-    "content": "⢀⡤⣄⡀⠀⠀⠀⠀⣀⣤⡀\n⢠⡏⠀⠈⠳⡄⢠⠞⠁⠀⢹⡄\n⠘⣇⠀⠀⠀⠹⠏⠀⠀⠀⢸⠃\n⠀⠘⢧⡀⠀⠀⠀⠀⠀⡴⠃⠀\n⠀⠀⠀⠉⠓⠲⠤⠖⠛⠁⠀⠀",
+    "content": "⠀⣠⣤⣤⣤⡀⠀⠀⢀⣤⣤⣤⣄⠀\n⢰⣿⣿⣿⣿⣿⣄⣠⣿⣿⣿⣿⣿⡆\n⠸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠇\n⠀⠹⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠏⠀\n⠀⠀⠈⠻⣿⣿⣿⣿⣿⣿⠟⠁⠀⠀\n⠀⠀⠀⠀⠈⠻⣿⣿⠟⠁⠀⠀⠀⠀\n⠀⠀⠀⠀⠀⠀⠈⠁⠀⠀⠀⠀⠀⠀",
     "enabled": true,
     "tags": [
       "heart",
@@ -11,16 +11,17 @@
     ],
     "mood": [
       "happy",
-      "friendly"
+      "friendly",
+      "warm"
     ],
     "style": "compact",
-    "weight": 20,
-    "description": "简约点字爱心"
+    "weight": 24,
+    "description": "精致实心立体大爱心"
   },
   {
     "id": "braille_steam_cat",
     "type": "braille",
-    "content": "⠀⢀⣠⣄⡀⠀⠀⢀⣠⣄⡀⠀\n⠀⣿⣿⠟⠛⠿⠿⠟⠛⣿⣿⠀\n⠀⣿⡏⠀●⠀⠀●⠀⢹⣿⠀\n⠀⠻⣷⡀⠀ᴥ⠀⢀⣾⠟⠀\n⠀⠀⠈⠙⠛⠛⠛⠋⠁⠀⠀",
+    "content": "⠀⢀⣠⣄⡀⠀⠀⢀⣠⣄⡀⠀\n⠀⣿⣿⣿⣿⣦⣴⣿⣿⣿⣿⠀\n⠀⣿⡟⠀●⠀⠀●⠀⢻⣿⠀\n⠀⢿⣷⡀⠀ᴥ⠀⢀⣾⡿⠀\n⠀⠈⠻⢿⣶⣶⣶⡿⠟⠁⠀\n⠀⠀⠀⠀⠉⠉⠉⠀⠀⠀⠀",
     "enabled": true,
     "tags": [
       "cat",
@@ -29,26 +30,89 @@
     ],
     "mood": [
       "playful",
-      "friendly"
+      "friendly",
+      "cute"
     ],
     "style": "compact",
-    "weight": 20,
-    "description": "Steam 留言板萌猫点字"
+    "weight": 24,
+    "description": "Steam 留言板萌猫点阵"
   },
   {
     "id": "braille_star_sparkle",
     "type": "braille",
-    "content": "⠀⠀⠀⢠⡄⠀⠀⠀\n⠀⠀⢀⣸⣇⡀⠀⠀\n⠒⠚⠛⣿⣿⠛⠓⠒\n⠀⠀⠘⠛⣿⠃⠀⠀\n⠀⠀⠀⠠⠿⠄⠀⠀",
+    "content": "⠀⠀⠀⠀⠀⢠⡄⠀⠀⠀⠀⠀\n⠀⠀⠀⠀⢀⣾⣷⡀⠀⠀⠀⠀\n⠀⠀⠀⢀⣿⣿⣿⣿⡀⠀⠀⠀\n⠒⠒⠛⠛⣿⣿⣿⣿⠛⠛⠒⠒\n⠀⠀⠀⠈⣿⣿⣿⣿⠁⠀⠀⠀\n⠀⠀⠀⠀⠈⢿⡿⠁⠀⠀⠀⠀\n⠀⠀⠀⠀⠀⠈⠁⠀⠀⠀⠀⠀",
     "enabled": true,
     "tags": [
       "star",
-      "sparkle"
+      "sparkle",
+      "compact"
     ],
     "mood": [
-      "positive"
+      "positive",
+      "happy"
     ],
     "style": "mini",
-    "weight": 12,
-    "description": "闪烁星星点字"
+    "weight": 18,
+    "description": "精致闪烁星芒点阵"
+  },
+  {
+    "id": "braille_winged_heart",
+    "type": "braille",
+    "content": "⠻⣦⡀⠀⣠⣤⣄⣠⣤⣄⠀⢀⣴⠟\n⠀⠹⣷⣄⣿⣿⣿⣿⣿⣿⣠⣾⠏⠀\n⠀⠀⠙⢿⣿⣿⣿⣿⣿⣿⡿⠋⠀⠀\n⠀⠀⠀⠀⠙⢿⣿⣿⡿⠋⠀⠀⠀⠀\n⠀⠀⠀⠀⠀⠀⠙⠋⠀⠀⠀⠀⠀⠀",
+    "enabled": true,
+    "tags": [
+      "heart",
+      "wing",
+      "warm",
+      "compact"
+    ],
+    "mood": [
+      "warm",
+      "happy",
+      "friendly"
+    ],
+    "style": "compact",
+    "weight": 22,
+    "description": "天使羽翼爱心点阵"
+  },
+  {
+    "id": "braille_rep_bunny",
+    "type": "braille",
+    "content": "⠀⠀⢀⣤⡀⠀⠀⢀⣤⡀⠀⠀\n⠀⠀⢸⣿⡇⠀⠀⢸⣿⡇⠀⠀\n⠀⣠⣾⣿⣷⣶⣶⣾⣿⣷⣄⠀\n⠀⣿⡟⠀•⠀⠀•⠀⢻⣿⠀\n⠀⠻⣷⡀⠀♡⠀⢀⣾⠟⠀\n⠀⠀⠉⠛⠿⠿⠿⠿⠛⠉⠀⠀",
+    "enabled": true,
+    "tags": [
+      "bunny",
+      "cute",
+      "heart",
+      "compact"
+    ],
+    "mood": [
+      "cute",
+      "playful",
+      "friendly"
+    ],
+    "style": "compact",
+    "weight": 22,
+    "description": "爱心软萌兔兔点阵"
+  },
+  {
+    "id": "braille_bloom_flower",
+    "type": "braille",
+    "content": "⠀⠀⠀⣠⣾⣿⣷⣄⠀⠀⠀\n⠀⣠⣤⣿⣿⠿⣿⣿⣤⣄⠀\n⢰⣿⣿⣿⠃⠀⠘⣿⣿⣿⡆\n⠀⠙⠻⣿⣿⣤⣿⣿⠟⠋⠀\n⠀⠀⠀⠙⢿⣿⡿⠋⠀⠀⠀",
+    "enabled": true,
+    "tags": [
+      "flower",
+      "cute",
+      "warm",
+      "compact"
+    ],
+    "mood": [
+      "warm",
+      "happy",
+      "positive"
+    ],
+    "style": "compact",
+    "weight": 20,
+    "description": "盛开幸运小花点阵"
   }
 ]

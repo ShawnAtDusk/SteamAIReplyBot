@@ -386,11 +386,16 @@ async function runV2OverhaulAcceptanceTests() {
       classification: { category: 'braille_art', confidence: 0.99, language: 'zh', isVisualExpression: true, isSpam: false },
       decision: { type: 'visual_expression', action: 'LOCAL_REPLY', confidence: 0.99, reason: 'braille_art' }
     });
-    for (let i = 0; i < 60; i++) {
+    const expectedBrailleCount = visLib.getAllItems({ type: 'braille' }).length;
+    for (let i = 0; i < 120; i++) {
       const picked = visLib.select({ type: braillePlan.libraryType, tags: braillePlan.tags, mood: braillePlan.mood });
       if (picked) seenBraille.add(picked.id);
     }
-    assert.strictEqual(seenBraille.size, 3, `All 3 seeded braille items must be reachable; got: ${Array.from(seenBraille).join(',')}`);
+    assert.strictEqual(
+      seenBraille.size,
+      expectedBrailleCount,
+      `All ${expectedBrailleCount} seeded braille items must be reachable; got: ${Array.from(seenBraille).join(',')}`
+    );
 
     // NicknameResolver: no 3-char/4-char mangling + cache invalidation on Steam rename
     const nickRepo = new NicknameMemoryRepository(db);

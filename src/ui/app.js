@@ -809,6 +809,16 @@ function populateSettingsForm(cfg) {
   document.getElementById('cfg-daily-limit').value = cfg.MAX_REPLIES_PER_DAY || 50;
 
   document.getElementById('cfg-deepseek-key').value = cfg.DEEPSEEK_API_KEY || '';
+  const elDeepseekKeyStatus = document.getElementById('cfg-deepseek-key-status');
+  if (elDeepseekKeyStatus) {
+    if (cfg.DEEPSEEK_API_KEY) {
+      elDeepseekKeyStatus.textContent = `已配置 (${cfg.DEEPSEEK_API_KEY})`;
+      elDeepseekKeyStatus.className = 'badge badge-success';
+    } else {
+      elDeepseekKeyStatus.textContent = '未配置';
+      elDeepseekKeyStatus.className = 'badge badge-secondary';
+    }
+  }
   document.getElementById('cfg-deepseek-model').value = cfg.DEEPSEEK_MODEL || 'deepseek-chat';
   document.getElementById('cfg-deepseek-url').value = cfg.DEEPSEEK_BASE_URL || 'https://api.deepseek.com/v1';
 
@@ -820,6 +830,8 @@ function populateSettingsForm(cfg) {
   if (elTz) elTz.value = cfg.TIMEZONE || 'Asia/Shanghai';
   const elAiDelay = document.getElementById('cfg-ai-delay');
   if (elAiDelay) elAiDelay.value = cfg.AI_REQUEST_DELAY_MS ?? 2000;
+  const elAiPolicy = document.getElementById('cfg-ai-routing-policy');
+  if (elAiPolicy) elAiPolicy.value = cfg.AI_ROUTING_POLICY || 'balanced';
 
   const elClashUrl = document.getElementById('cfg-clash-sub-url');
   if (elClashUrl && document.activeElement !== elClashUrl) {
@@ -859,9 +871,34 @@ function populateSettingsForm(cfg) {
   const elNickAuto = document.getElementById('cfg-nickname-infer-auto');
   if (elNickAuto) elNickAuto.checked = cfg.NICKNAME_INFER_AUTO_APPLY !== false;
   const elNickMin = document.getElementById('cfg-nickname-infer-min');
-  if (elNickMin) elNickMin.value = cfg.NICKNAME_INFER_MIN_INTERACTIONS ?? 3;
+  if (elNickMin) elNickMin.value = cfg.NICKNAME_INFER_MIN_INTERACTIONS ?? 2;
   const elNickCooldown = document.getElementById('cfg-nickname-infer-cooldown');
   if (elNickCooldown) elNickCooldown.value = cfg.NICKNAME_INFER_COOLDOWN_DAYS ?? 14;
+  const elAlwaysAddr = document.getElementById('cfg-always-address-friends');
+  if (elAlwaysAddr) elAlwaysAddr.checked = cfg.ALWAYS_ADDRESS_KNOWN_FRIENDS !== false;
+  const elFriendGames = document.getElementById('cfg-friend-games-enabled');
+  if (elFriendGames) elFriendGames.checked = cfg.FRIEND_GAMES_CONTEXT_ENABLED !== false;
+  const elOwnEmotes = document.getElementById('cfg-own-steam-emoticons');
+  if (elOwnEmotes) elOwnEmotes.value = cfg.OWN_STEAM_EMOTICONS || '';
+
+  const elFbPolicy = document.getElementById('cfg-ai-fallback-policy');
+  if (elFbPolicy) elFbPolicy.value = cfg.AI_FALLBACK_POLICY || 'smart_tier';
+  const elFbKey = document.getElementById('cfg-fallback-ai-key');
+  if (elFbKey) elFbKey.value = cfg.FALLBACK_AI_API_KEY || '';
+  const elFbKeyStatus = document.getElementById('cfg-fallback-ai-key-status');
+  if (elFbKeyStatus) {
+    if (cfg.FALLBACK_AI_API_KEY) {
+      elFbKeyStatus.textContent = `已配置 (${cfg.FALLBACK_AI_API_KEY})`;
+      elFbKeyStatus.className = 'badge badge-success';
+    } else {
+      elFbKeyStatus.textContent = '未配置';
+      elFbKeyStatus.className = 'badge badge-secondary';
+    }
+  }
+  const elFbModel = document.getElementById('cfg-fallback-ai-model');
+  if (elFbModel) elFbModel.value = cfg.FALLBACK_AI_MODEL || 'deepseek-chat';
+  const elFbUrl = document.getElementById('cfg-fallback-ai-url');
+  if (elFbUrl) elFbUrl.value = cfg.FALLBACK_AI_BASE_URL || 'https://api.deepseek.com/v1';
 
   const elMonitorOwnProfile = document.getElementById('cfg-monitor-own-profile');
   if (elMonitorOwnProfile) elMonitorOwnProfile.checked = cfg.MONITOR_OWN_PROFILE !== false;
@@ -917,6 +954,14 @@ function setupSettingsForm() {
       TRANSPORT_MODE: document.getElementById('cfg-transport-mode')?.value || 'auto',
       TIMEZONE: document.getElementById('cfg-timezone')?.value || 'Asia/Shanghai',
       AI_REQUEST_DELAY_MS: parseInt(document.getElementById('cfg-ai-delay')?.value || '2000', 10),
+      AI_ROUTING_POLICY: document.getElementById('cfg-ai-routing-policy')?.value || 'balanced',
+      AI_FALLBACK_POLICY: document.getElementById('cfg-ai-fallback-policy')?.value || 'smart_tier',
+      FALLBACK_AI_API_KEY: document.getElementById('cfg-fallback-ai-key')?.value?.trim() || '',
+      FALLBACK_AI_MODEL: document.getElementById('cfg-fallback-ai-model')?.value?.trim() || 'deepseek-chat',
+      FALLBACK_AI_BASE_URL: document.getElementById('cfg-fallback-ai-url')?.value?.trim() || 'https://api.deepseek.com/v1',
+      ALWAYS_ADDRESS_KNOWN_FRIENDS: document.getElementById('cfg-always-address-friends') ? Boolean(document.getElementById('cfg-always-address-friends').checked) : true,
+      FRIEND_GAMES_CONTEXT_ENABLED: document.getElementById('cfg-friend-games-enabled') ? Boolean(document.getElementById('cfg-friend-games-enabled').checked) : true,
+      OWN_STEAM_EMOTICONS: document.getElementById('cfg-own-steam-emoticons')?.value?.trim() || '',
       MAX_HOLIDAY_MESSAGES_PER_DAY: parseInt(document.getElementById('cfg-holiday-max')?.value || '10', 10),
       HOLIDAY_ACTIVE_DAYS: parseInt(document.getElementById('cfg-holiday-days')?.value || '90', 10),
       HOLIDAY_SEND_START: document.getElementById('cfg-holiday-start')?.value?.trim() || '09:00',
@@ -932,7 +977,7 @@ function setupSettingsForm() {
       STEAM_TIMEOUT_MS: parseInt(document.getElementById('cfg-steam-timeout')?.value || '35000', 10),
       NICKNAME_INFER_ENABLED: Boolean(document.getElementById('cfg-nickname-infer-enabled')?.checked),
       NICKNAME_INFER_AUTO_APPLY: Boolean(document.getElementById('cfg-nickname-infer-auto')?.checked),
-      NICKNAME_INFER_MIN_INTERACTIONS: parseInt(document.getElementById('cfg-nickname-infer-min')?.value || '3', 10),
+      NICKNAME_INFER_MIN_INTERACTIONS: parseInt(document.getElementById('cfg-nickname-infer-min')?.value || '2', 10),
       NICKNAME_INFER_COOLDOWN_DAYS: parseInt(document.getElementById('cfg-nickname-infer-cooldown')?.value || '14', 10),
       MONITOR_OWN_PROFILE: document.getElementById('cfg-monitor-own-profile') ? Boolean(document.getElementById('cfg-monitor-own-profile').checked) : true,
       REDIRECT_RESTRICTED_PROFILE_TO_SHAREDFILE: document.getElementById('cfg-redirect-sharedfile') ? Boolean(document.getElementById('cfg-redirect-sharedfile').checked) : true,

@@ -615,7 +615,8 @@ export class WebServer {
       const content = fs.readFileSync(safePath);
       res.writeHead(200, {
         'Content-Type': contentType,
-        'Cache-Control': ext === '.html' ? 'no-cache' : 'no-cache'
+        'Cache-Control': 'no-store, no-cache, must-revalidate, private',
+        'Pragma': 'no-cache'
       });
       res.end(content);
     } catch {

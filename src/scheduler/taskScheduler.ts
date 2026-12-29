@@ -18,6 +18,8 @@ import { NicknameMemoryRepository } from '../db/repositories/nicknameMemory';
 import { NicknameResolver } from '../reply/nicknameResolver';
 import { WallNicknameInferrer } from '../reply/wallNicknameInferrer';
 import { DeepSeekClient } from '../ai/deepseek';
+import { TieredAiRouter } from '../ai/tieredAiRouter';
+import { buildHumanContext, ensureNicknameIncluded } from '../reply/humanContextBuilder';
 import { AiLearner } from '../ai/learner';
 import { DelayQueue } from './delayQueue';
 import { RateLimiter } from './rateLimiter';
@@ -82,6 +84,8 @@ export class TaskScheduler {
   public wallNicknameInferrer: WallNicknameInferrer;
   public classifier: LocalClassifier;
   public deepseek: DeepSeekClient;
+  public aiRouter: TieredAiRouter;
+  private friendProfileBriefCache: Map<string, { fetchedAt: number; recentGames: string[]; inGame?: string }> = new Map();
   public learner: AiLearner;
   public delayQueue: DelayQueue;
   public rateLimiter: RateLimiter;
@@ -156,6 +160,7 @@ export class TaskScheduler {
       (config.DEFAULT_LANGUAGE as 'zh' | 'en' | 'ja') || 'zh'
     );
     this.deepseek = new DeepSeekClient(config.DEEPSEEK_API_KEY, config.DEEPSEEK_MODEL, config.DEEPSEEK_BASE_URL);
+    this.aiRouter = new TieredAiRouter(this.deepseek, config, this.logger);
     this.learner = new AiLearner();
     this.visualReplyLibrary = new VisualReplyLibrary();
     this.knowledgeStore = new KnowledgeStore();
@@ -204,6 +209,9 @@ export class TaskScheduler {
       this.deepseek,
       this.logger,
       () => this.authStore.load()?.steamId64 || null
+    );
+    this.wallNicknameInferrer.setHighPrecisionChatFn((sys, user, opts) =>
+      this.aiRouter.generateHighPrecisionChat(sys, user, opts)
     );
 
     this.browserManager = new SteamBrowserManager(this.logger, {
@@ -316,7 +324,7 @@ export class TaskScheduler {
       const user = this.interactionRepo.findBySteamId(steamId);
       if (!user || user.blacklisted === 1) return;
 
-      const minInteractions = Math.max(1, this.config.NICKNAME_INFER_MIN_INTERACTIONS ?? 3);
+      const minInteractions = Math.max(1, this.config.NICKNAME_INFER_MIN_INTERACTIONS ?? 2);
       const isFrequent =
         Number(user.favorite) === 1 ||
         (user.interaction_count || 0) >= minInteractions ||
@@ -843,6 +851,18 @@ export class TaskScheduler {
           baseUrl: this.config.DEEPSEEK_BASE_URL
         });
       }
+    }
+    if (
+      this.aiRouter &&
+      (updated.DEEPSEEK_API_KEY !== undefined ||
+        updated.DEEPSEEK_MODEL !== undefined ||
+        updated.DEEPSEEK_BASE_URL !== undefined ||
+        updated.FALLBACK_AI_API_KEY !== undefined ||
+        updated.FALLBACK_AI_BASE_URL !== undefined ||
+        updated.FALLBACK_AI_MODEL !== undefined ||
+        updated.AI_FALLBACK_POLICY !== undefined)
+    ) {
+      this.aiRouter.updateFromConfig(this.config);
     }
     if (updated.MIN_REPLY_DELAY_SECONDS !== undefined || updated.MAX_REPLY_DELAY_SECONDS !== undefined) {
       if (typeof (this.delayQueue as any).updateBounds === 'function') {
@@ -1810,7 +1830,14 @@ export class TaskScheduler {
         resolvedNickname = null;
       }
 
-      if (classification.category !== 'unknown') {
+      const isBareShortToken = /^\s*(\+rep|rep\+?|\+1|gg|ggwp|glhf)\s*[!！.。~～]*$/i.test(c.content || '');
+      const shouldPreferAi =
+        this.config.AI_ROUTING_POLICY === 'ai_first' &&
+        this.effectiveBotMode === 'AI_ENHANCED' &&
+        !this.config.EMERGENCY_STOP &&
+        !isBareShortToken;
+
+      if (classification.category !== 'unknown' && !shouldPreferAi) {
         action = 'REPLY_LOCAL';
         replySource = (classification.replySource as ReplySourceType) || 'LOCAL_TEMPLATE';
         aiDecision = 'NOT_NEEDED';
@@ -1858,41 +1885,83 @@ export class TaskScheduler {
           aiReason = 'UNKNOWN_LOCAL_CLASSIFICATION';
           aiModel = this.config.DEEPSEEK_MODEL || 'deepseek-chat';
 
-          // Local Knowledge & Persona Injection (Zero-overhead local lookup, no DeepSeek profile re-analysis)
+          // Build rich human-like living context (memory, tier, recency, anti-repetition, games, emotes, mandatory nickname)
           let extraSystemContext = '';
+          const userRec = c.commenterSteamId ? this.interactionRepo.findBySteamId(c.commenterSteamId) : undefined;
+          const totalInteractions = Number(userRec?.interaction_count || 0) + 1;
+          const isFavFriend = Boolean(userRec && Number(userRec.favorite) === 1);
+          const isQuestionText = /[?？]|(?:怎么|为什么|啥|哪个|推荐|吗[？?]?$|\b(?:how|what|why|where|which)\b)/i.test(c.content || '');
           try {
             const relevantKnowledge = this.knowledgeStore.findRelevantKnowledge(c.content || '', 3);
             const formalPersona = this.knowledgeStore.loadFormalPersona();
-            const contextParts: string[] = [];
+            const personaLines: string[] = [];
 
             if (formalPersona) {
-              contextParts.push(`【人设设定】称呼: ${formalPersona.name || '玩家'}, 语气倾向: ${formalPersona.tone || 'friendly'}, 性格特征: ${(formalPersona.traits || []).join('、')}`);
+              personaLines.push(`【人设设定】称呼: ${formalPersona.name || '玩家'}, 语气倾向: ${formalPersona.tone || 'friendly'}, 性格特征: ${(formalPersona.traits || []).join('、')}`);
               if (formalPersona.favoriteGames?.length) {
-                contextParts.push(`熟悉/喜爱的游戏: ${formalPersona.favoriteGames.join('、')}`);
+                personaLines.push(`熟悉/喜爱的游戏: ${formalPersona.favoriteGames.join('、')}`);
               }
               if (formalPersona.communicationStyle?.length) {
-                contextParts.push(`交流风格建议: ${formalPersona.communicationStyle.join('、')}`);
+                personaLines.push(`交流风格建议: ${formalPersona.communicationStyle.join('、')}`);
               }
             }
 
-            if (relevantKnowledge.length > 0) {
-              contextParts.push(`【相关主页事实与推断】\n` + relevantKnowledge.join('\n'));
+            // Optional 24h-cached recent games fetch for >= 2 interaction friends
+            let friendRecentGames: string[] = [];
+            let friendInGameNow: string | undefined;
+            if (
+              options.persistAndDispatch &&
+              this.config.FRIEND_GAMES_CONTEXT_ENABLED !== false &&
+              totalInteractions >= 2 &&
+              c.commenterSteamId &&
+              /^\d{17}$/.test(c.commenterSteamId) &&
+              this.httpClient &&
+              typeof this.httpClient.fetchFriendProfileBrief === 'function'
+            ) {
+              const cached = this.friendProfileBriefCache.get(c.commenterSteamId);
+              if (cached && Date.now() - cached.fetchedAt < 24 * 3600 * 1000) {
+                friendRecentGames = cached.recentGames;
+                friendInGameNow = cached.inGame;
+              } else {
+                const brief = await this.httpClient.fetchFriendProfileBrief(c.commenterSteamId, 4000).catch(() => null);
+                if (brief && brief.ok) {
+                  friendRecentGames = brief.recentGames || [];
+                  friendInGameNow = brief.inGame;
+                  if (this.friendProfileBriefCache.size > 500) this.friendProfileBriefCache.clear();
+                  this.friendProfileBriefCache.set(c.commenterSteamId, {
+                    fetchedAt: Date.now(),
+                    recentGames: friendRecentGames,
+                    inGame: friendInGameNow
+                  });
+                }
+              }
             }
 
-            if (resolvedNickname && (resolvedNicknameSource === 'manual' || resolvedNicknameSource === 'wall_inferred')) {
-              contextParts.push(
-                `【常互评好友称呼提示】这位好友平时${resolvedNicknameSource === 'manual' ? '你手动备注' : '其 Steam 主页其他访客常'}称呼 TA 为「${resolvedNickname}」。回复时可自然地使用这个称呼拉近距离（不必生硬重复）。`
-              );
-            }
+            const recentTurns = c.commenterSteamId ? this.commentsRepo.getRecentConversationWithUser(c.commenterSteamId, 4) : [];
+            const recentOutgoingReplies = this.commentsRepo.getRecentOutgoingReplies(8);
 
-            if (contextParts.length > 0) {
-              extraSystemContext = contextParts.join('\n');
-            }
+            extraSystemContext = buildHumanContext({
+              commenterName: c.commenterName,
+              resolvedNickname,
+              resolvedNicknameSource,
+              alwaysAddressKnownFriends: this.config.ALWAYS_ADDRESS_KNOWN_FRIENDS !== false,
+              interactionCount: totalInteractions,
+              isFavorite: isFavFriend,
+              lastInteractionAt: userRec?.last_interaction_at || null,
+              recentTurns,
+              recentOutgoingReplies,
+              recentGames: friendRecentGames,
+              inGameNow: friendInGameNow,
+              timezone: this.config.TIMEZONE || 'Asia/Shanghai',
+              ownSteamEmoticons: this.config.OWN_STEAM_EMOTICONS || '',
+              formalPersonaContext: personaLines,
+              relevantKnowledge
+            });
           } catch (e: any) {
             this.logger.warn('KNOWLEDGE_LOOKUP_WARNING', { error: e.message });
           }
 
-          // Honor configured AI_REQUEST_DELAY_MS pacing between DeepSeek calls
+          // Honor configured AI_REQUEST_DELAY_MS pacing between AI calls
           const aiDelayMs = Math.max(0, Number(this.config.AI_REQUEST_DELAY_MS || 0));
           if (aiDelayMs > 0 && this.lastAiRequestAt > 0) {
             const waitMs = aiDelayMs - (Date.now() - this.lastAiRequestAt);
@@ -1903,11 +1972,31 @@ export class TaskScheduler {
 
           const t0 = Date.now();
           this.lastAiRequestAt = t0;
-          const aiResp = await this.deepseek.generateReply(c.content, resolvedNickname || c.commenterName, extraSystemContext);
+          let aiResp: any = null;
+          if (this.aiRouter) {
+            this.aiRouter.setPrimaryClient(this.deepseek);
+            const tiered = await this.aiRouter.generateReply(
+              c.content,
+              resolvedNickname || c.commenterName,
+              extraSystemContext,
+              { isFavorite: isFavFriend, interactionCount: totalInteractions, isQuestion: isQuestionText }
+            );
+            aiResp = tiered.response;
+            if (tiered.modelUsed) aiModel = tiered.modelUsed;
+            if (tiered.fellBack) aiReason = `TIER_FAILOVER_${tiered.tier.toUpperCase()}`;
+          } else {
+            aiResp = await this.deepseek.generateReply(c.content, resolvedNickname || c.commenterName, extraSystemContext);
+          }
           aiLatencyMs = Date.now() - t0;
 
           if (aiResp && aiResp.reply) {
-            replyText = aiResp.reply;
+            const shouldForceAddress =
+              this.config.ALWAYS_ADDRESS_KNOWN_FRIENDS !== false &&
+              Boolean(resolvedNickname) &&
+              (resolvedNicknameSource === 'manual' || resolvedNicknameSource === 'wall_inferred');
+            replyText = shouldForceAddress
+              ? ensureNicknameIncluded(aiResp.reply, resolvedNickname, aiResp.language || classification.language)
+              : aiResp.reply;
             replySource = 'DEEPSEEK';
             action = 'REPLY_AI';
 

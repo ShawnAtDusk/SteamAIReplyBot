@@ -70,35 +70,68 @@ export class VisualReplyLibrary {
           {
             id: 'braille_sparkle_heart',
             type: 'braille',
-            content: '⢀⡤⣄⡀⠀⠀⠀⠀⣀⣤⡀\n⢠⡏⠀⠈⠳⡄⢠⠞⠁⠀⢹⡄\n⠘⣇⠀⠀⠀⠹⠏⠀⠀⠀⢸⠃\n⠀⠘⢧⡀⠀⠀⠀⠀⠀⡴⠃⠀\n⠀⠀⠀⠉⠓⠲⠤⠖⠛⠁⠀⠀',
+            content: '⠀⣠⣤⣤⣤⡀⠀⠀⢀⣤⣤⣤⣄⠀\n⢰⣿⣿⣿⣿⣿⣄⣠⣿⣿⣿⣿⣿⡆\n⠸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠇\n⠀⠹⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠏⠀\n⠀⠀⠈⠻⣿⣿⣿⣿⣿⣿⠟⠁⠀⠀\n⠀⠀⠀⠀⠈⠻⣿⣿⠟⠁⠀⠀⠀⠀\n⠀⠀⠀⠀⠀⠀⠈⠁⠀⠀⠀⠀⠀⠀',
             enabled: true,
             tags: ['heart', 'warm', 'compact'],
-            mood: ['happy', 'friendly'],
+            mood: ['happy', 'friendly', 'warm'],
             style: 'compact',
-            weight: 20,
-            description: '简约点字爱心'
+            weight: 24,
+            description: '精致实心立体大爱心'
           },
           {
             id: 'braille_steam_cat',
             type: 'braille',
-            content: '⠀⢀⣠⣄⡀⠀⠀⢀⣠⣄⡀⠀\n⠀⣿⣿⠟⠛⠿⠿⠟⠛⣿⣿⠀\n⠀⣿⡏⠀●⠀⠀●⠀⢹⣿⠀\n⠀⠻⣷⡀⠀ᴥ⠀⢀⣾⠟⠀\n⠀⠀⠈⠙⠛⠛⠛⠋⠁⠀⠀',
+            content: '⠀⢀⣠⣄⡀⠀⠀⢀⣠⣄⡀⠀\n⠀⣿⣿⣿⣿⣦⣴⣿⣿⣿⣿⠀\n⠀⣿⡟⠀●⠀⠀●⠀⢻⣿⠀\n⠀⢿⣷⡀⠀ᴥ⠀⢀⣾⡿⠀\n⠀⠈⠻⢿⣶⣶⣶⡿⠟⠁⠀\n⠀⠀⠀⠀⠉⠉⠉⠀⠀⠀⠀',
             enabled: true,
             tags: ['cat', 'cute', 'compact'],
-            mood: ['playful', 'friendly'],
+            mood: ['playful', 'friendly', 'cute'],
             style: 'compact',
-            weight: 20,
-            description: 'Steam 留言板萌猫点字'
+            weight: 24,
+            description: 'Steam 留言板萌猫点阵'
           },
           {
             id: 'braille_star_sparkle',
             type: 'braille',
-            content: '⠀⠀⠀⢠⡄⠀⠀⠀\n⠀⠀⢀⣸⣇⡀⠀⠀\n⠒⠚⠛⣿⣿⠛⠓⠒\n⠀⠀⠘⠛⣿⠃⠀⠀\n⠀⠀⠀⠠⠿⠄⠀⠀',
+            content: '⠀⠀⠀⠀⠀⢠⡄⠀⠀⠀⠀⠀\n⠀⠀⠀⠀⢀⣾⣷⡀⠀⠀⠀⠀\n⠀⠀⠀⢀⣿⣿⣿⣿⡀⠀⠀⠀\n⠒⠒⠛⠛⣿⣿⣿⣿⠛⠛⠒⠒\n⠀⠀⠀⠈⣿⣿⣿⣿⠁⠀⠀⠀\n⠀⠀⠀⠀⠈⢿⡿⠁⠀⠀⠀⠀\n⠀⠀⠀⠀⠀⠈⠁⠀⠀⠀⠀⠀',
             enabled: true,
-            tags: ['star', 'sparkle'],
-            mood: ['positive'],
+            tags: ['star', 'sparkle', 'compact'],
+            mood: ['positive', 'happy'],
             style: 'mini',
-            weight: 12,
-            description: '闪烁星星点字'
+            weight: 18,
+            description: '精致闪烁星芒点阵'
+          },
+          {
+            id: 'braille_winged_heart',
+            type: 'braille',
+            content: '⠻⣦⡀⠀⣠⣤⣄⣠⣤⣄⠀⢀⣴⠟\n⠀⠹⣷⣄⣿⣿⣿⣿⣿⣿⣠⣾⠏⠀\n⠀⠀⠙⢿⣿⣿⣿⣿⣿⣿⡿⠋⠀⠀\n⠀⠀⠀⠀⠙⢿⣿⣿⡿⠋⠀⠀⠀⠀\n⠀⠀⠀⠀⠀⠀⠙⠋⠀⠀⠀⠀⠀⠀',
+            enabled: true,
+            tags: ['heart', 'wing', 'warm', 'compact'],
+            mood: ['warm', 'happy', 'friendly'],
+            style: 'compact',
+            weight: 22,
+            description: '天使羽翼爱心点阵'
+          },
+          {
+            id: 'braille_rep_bunny',
+            type: 'braille',
+            content: '⠀⠀⢀⣤⡀⠀⠀⢀⣤⡀⠀⠀\n⠀⠀⢸⣿⡇⠀⠀⢸⣿⡇⠀⠀\n⠀⣠⣾⣿⣷⣶⣶⣾⣿⣷⣄⠀\n⠀⣿⡟⠀•⠀⠀•⠀⢻⣿⠀\n⠀⠻⣷⡀⠀♡⠀⢀⣾⠟⠀\n⠀⠀⠉⠛⠿⠿⠿⠿⠛⠉⠀⠀',
+            enabled: true,
+            tags: ['bunny', 'cute', 'heart', 'compact'],
+            mood: ['cute', 'playful', 'friendly'],
+            style: 'compact',
+            weight: 22,
+            description: '爱心软萌兔兔点阵'
+          },
+          {
+            id: 'braille_bloom_flower',
+            type: 'braille',
+            content: '⠀⠀⠀⣠⣾⣿⣷⣄⠀⠀⠀\n⠀⣠⣤⣿⣿⠿⣿⣿⣤⣄⠀\n⢰⣿⣿⣿⠃⠀⠘⣿⣿⣿⡆\n⠀⠙⠻⣿⣿⣤⣿⣿⠟⠋⠀\n⠀⠀⠀⠙⢿⣿⡿⠋⠀⠀⠀',
+            enabled: true,
+            tags: ['flower', 'cute', 'warm', 'compact'],
+            mood: ['warm', 'happy', 'positive'],
+            style: 'compact',
+            weight: 20,
+            description: '盛开幸运小花点阵'
           }
         ]
       },
@@ -108,46 +141,46 @@ export class VisualReplyLibrary {
           {
             id: 'kaomoji_chill_wave',
             type: 'kaomoji',
-            content: '(・ω・)ノ +rep 祝今天游戏顺风！',
+            content: '(｡･ω･)ﾉﾞ +rep 祝今天把把顺风～',
             enabled: true,
             tags: ['warm', 'greeting', 'rep'],
             mood: ['happy', 'friendly'],
             style: 'single_line',
             weight: 25,
-            description: '日常招手 +rep'
+            description: '日系招手 +rep'
           },
           {
             id: 'kaomoji_cat_rep',
             type: 'kaomoji',
-            content: '(˶˃ ᵕ ˂˶) +rep 主页很帅，谢谢留言～',
+            content: '(˶˃ ᵕ ˂˶) +rep 主页很有质感～',
             enabled: true,
             tags: ['happy', 'compliment', 'rep'],
             mood: ['happy', 'playful'],
             style: 'single_line',
-            weight: 22,
-            description: '夸赞回评颜文字'
+            weight: 24,
+            description: '清爽夸赞颜文字'
           },
           {
             id: 'kaomoji_thumbs_gg',
             type: 'kaomoji',
-            content: '( •̀ ω •́ )✧ +rep GGWP，有空一起开黑！',
+            content: '( •̀ ω •́ )✧ +rep GGWP，有空一起开黑',
             enabled: true,
             tags: ['cheer', 'gaming', 'power'],
             mood: ['positive', 'playful'],
             style: 'single_line',
-            weight: 20,
-            description: '开黑鼓励颜文字'
+            weight: 22,
+            description: '开黑元气颜文字'
           },
           {
             id: 'kaomoji_comfy_cat',
             type: 'kaomoji',
-            content: 'ฅ^•ﻌ•^ฅ +rep 祝每天都开心，把把连胜～',
+            content: 'ฅ^•ﻌ•^ฅ +rep 祝游戏顺心、欧气满满',
             enabled: true,
             tags: ['cute', 'cat', 'warm'],
             mood: ['friendly', 'warm'],
             style: 'single_line',
-            weight: 18,
-            description: '猫猫颜文字 +rep'
+            weight: 20,
+            description: '猫爪欧气颜文字'
           }
         ]
       },
@@ -157,35 +190,35 @@ export class VisualReplyLibrary {
           {
             id: 'ascii_mini_cat_rep',
             type: 'ascii',
-            content: '  ∧,,,∧\n(  ̳• · • ̳)\n/  づ♡  +rep!',
+            content: '⠀∧,,,∧\n(⠀̳• · • ̳)\n/⠀づ♡  +rep!',
             enabled: true,
             tags: ['cat', 'mini', 'rep'],
             mood: ['cute', 'friendly'],
             style: 'compact',
             weight: 22,
-            description: 'Steam 非等宽安全小猫 +rep'
+            description: '非等宽对齐比心小猫 +rep'
           },
           {
             id: 'ascii_bunny_gaming',
             type: 'ascii',
-            content: ' (\\_/)\n( •_•)\n/ >🎮  +rep GGWP!',
+            content: '⠀(\\_/)\n( •_•)\n/ >🎮  +rep GGWP!',
             enabled: true,
             tags: ['bunny', 'gaming', 'mini'],
             mood: ['playful', 'friendly'],
             style: 'compact',
-            weight: 18,
-            description: '手柄兔兔 +rep'
+            weight: 20,
+            description: '手柄小兔 +rep'
           },
           {
             id: 'ascii_rep_banner',
             type: 'ascii',
-            content: '★ ━━━━━━━━━ ★\n   +rep  ɴɪᴄᴇ ᴘʀᴏꜰɪʟᴇ ✨\n★ ━━━━━━━━━ ★',
+            content: '╭─ ✦ ──────── ✦ ─╮\n⠀⠀+rep  ɴɪᴄᴇ ᴘʀᴏꜰɪʟᴇ\n╰─ ✦ ──────── ✦ ─╯',
             enabled: true,
             tags: ['star', 'rep', 'blessing'],
             mood: ['happy', 'warm'],
             style: 'badge',
-            weight: 15,
-            description: '星标 +rep 横幅'
+            weight: 18,
+            description: '精致圆角星标 +rep 横幅'
           }
         ]
       },
@@ -193,37 +226,70 @@ export class VisualReplyLibrary {
         file: 'emoji.json',
         items: [
           {
+            id: 'emoji_pixel_pastel_heart',
+            type: 'emoji',
+            content: '⠀⠀🌸💗⠀⠀💗🌸\n⠀💗🎀💖💗💖🎀💗\n⠀🌸💖⠀⠀⠀⠀💖🌸\n⠀⠀💗🌸⠀⠀🌸💗\n⠀⠀⠀💖⠀⠀💖\n⠀⠀⠀⠀💗💗\n⠀⠀⠀⠀⠀🌸',
+            enabled: true,
+            tags: ['pixel_art', 'heart', 'flower', 'cute', 'warm'],
+            mood: ['happy', 'friendly', 'warm', 'cute'],
+            style: 'pixel_art',
+            weight: 26,
+            description: '粉樱蝴蝶结爱心表情画'
+          },
+          {
+            id: 'emoji_pixel_starry_moon',
+            type: 'emoji',
+            content: '⠀⠀⠀✨🌙✨\n⠀🌟⠀⠀💫⠀⠀⭐\n✨⠀⠀☁️⠀⠀☁️⠀⠀✨\n⠀⭐⠀⠀🌌⠀⠀🌟\n⠀⠀⠀✨💫✨',
+            enabled: true,
+            tags: ['pixel_art', 'star', 'moon', 'sparkle'],
+            mood: ['warm', 'happy', 'positive', 'relaxing'],
+            style: 'pixel_art',
+            weight: 24,
+            description: '星月夜空表情画'
+          },
+          {
+            id: 'emoji_pixel_rainbow_heart',
+            type: 'emoji',
+            content: '⠀⠀❤️🧡⠀⠀💛💚\n⠀❤️🧡💛💚💙💜\n⠀🧡💛💚💙💜💗\n⠀⠀💛💚💙💜💗\n⠀⠀⠀💚💙💜\n⠀⠀⠀⠀💙💜\n⠀⠀⠀⠀⠀💗',
+            enabled: true,
+            tags: ['pixel_art', 'heart', 'rainbow', 'cute'],
+            mood: ['happy', 'playful', 'friendly', 'positive'],
+            style: 'pixel_art',
+            weight: 25,
+            description: '彩虹渐变爱心像素画'
+          },
+          {
+            id: 'emoji_pixel_crown_trophy',
+            type: 'emoji',
+            content: '⠀⠀⠀⠀👑✨\n⠀⠀⭐🏆🏆⭐\n⠀🔥✨💎✨🔥\n⠀⠀⠀⭐🏆⭐\n⠀⠀🎮+rep🎮',
+            enabled: true,
+            tags: ['pixel_art', 'gaming', 'victory', 'star', 'rep'],
+            mood: ['playful', 'positive', 'happy', 'cool'],
+            style: 'pixel_art',
+            weight: 24,
+            description: '皇冠奖杯排位连胜画'
+          },
+          {
+            id: 'emoji_pixel_sakura_wreath',
+            type: 'emoji',
+            content: '⠀⠀⠀🌸🎀🌸\n⠀🌷✨⠀⠀✨🌷\n🌸⠀⠀💖💖⠀⠀🌸\n⠀🌷✨⠀⠀✨🌷\n⠀⠀⠀🌸✨🌸',
+            enabled: true,
+            tags: ['pixel_art', 'flower', 'heart', 'cute', 'warm'],
+            mood: ['warm', 'cute', 'friendly', 'happy'],
+            style: 'pixel_art',
+            weight: 24,
+            description: '樱花蝴蝶结花环画'
+          },
+          {
             id: 'emoji_gaming_vibes',
             type: 'emoji',
-            content: '🎮 +rep GGWP! 祝排位连胜、箱箱出金 ✨🏆',
+            content: '⠀⠀⠀✨🎮✨\n⠀⭐⠀⠀🏆⠀⠀⭐\n✨⠀+rep GGWP⠀✨\n⠀⠀💎🔥💎',
             enabled: true,
-            tags: ['gaming', 'victory', 'vibes'],
-            mood: ['playful', 'happy'],
-            style: 'combo',
-            weight: 22,
-            description: '排位连胜出金 Emoji'
-          },
-          {
-            id: 'emoji_bro_fist',
-            type: 'emoji',
-            content: '🤝🔥 +rep 靠谱好兄弟，祝天天顺风！',
-            enabled: true,
-            tags: ['gaming', 'rep', 'bro'],
-            mood: ['friendly', 'positive'],
-            style: 'combo',
+            tags: ['pixel_art', 'gaming', 'victory', 'vibes', 'rep'],
+            mood: ['playful', 'happy', 'positive'],
+            style: 'pixel_art',
             weight: 20,
-            description: '好兄弟碰拳 +rep'
-          },
-          {
-            id: 'emoji_cozy_coffee',
-            type: 'emoji',
-            content: '☕🎧 +rep 主页很有品味，祝游戏愉快～',
-            enabled: true,
-            tags: ['cozy', 'warm', 'gaming'],
-            mood: ['warm', 'relaxing'],
-            style: 'combo',
-            weight: 18,
-            description: '休闲听歌打游戏氛围'
+            description: '手柄奖杯 +rep 像素框'
           }
         ]
       },
@@ -233,35 +299,35 @@ export class VisualReplyLibrary {
           {
             id: 'steam_rep_friendly',
             type: 'steam',
-            content: '★ +rep 靠谱好队友，有空继续开黑！ 🎮',
+            content: '✦ +rep 靠谱好队友，有空继续开黑',
             enabled: true,
             tags: ['rep', 'steam_style'],
             mood: ['friendly'],
             style: 'steam_rep',
             weight: 25,
-            description: '现代 Steam 好队友 +rep'
+            description: '现代清爽好队友 +rep'
           },
           {
             id: 'steam_rep_clean',
             type: 'steam',
-            content: '➕ ʀᴇᴘ  ɴɪᴄᴇ ᴘʀᴏꜰɪʟᴇ & ɢɢᴡᴘ ★',
+            content: '✦ +ʀᴇᴘ  ɴɪᴄᴇ ᴘʀᴏꜰɪʟᴇ & ɢɢᴡᴘ ✦',
             enabled: true,
             tags: ['rep', 'steam_style'],
             mood: ['cool', 'friendly'],
             style: 'steam_rep',
-            weight: 22,
-            description: '经典小型大写字母 +rep'
+            weight: 24,
+            description: '精致小型大写字母 +rep'
           },
           {
             id: 'steam_rep_luck',
             type: 'steam',
-            content: '+rep 好哥们，祝把把顺风不坐牢 ✨',
+            content: '+rep 祝把把顺风、箱箱出金 ✨',
             enabled: true,
             tags: ['rep', 'steam_style'],
             mood: ['playful', 'friendly'],
             style: 'steam_rep',
-            weight: 20,
-            description: '接地气玩家日常 +rep'
+            weight: 22,
+            description: '接地气玩家祝福 +rep'
           }
         ]
       },

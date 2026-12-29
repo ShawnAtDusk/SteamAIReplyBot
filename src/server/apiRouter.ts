@@ -318,6 +318,16 @@ export class ApiRouter {
             body.DEEPSEEK_API_KEY = keyStr;
           }
         }
+        if (body.FALLBACK_AI_API_KEY !== undefined) {
+          const fbKeyStr = String(body.FALLBACK_AI_API_KEY).trim();
+          if (fbKeyStr.includes('****') || fbKeyStr.includes('***')) {
+            delete body.FALLBACK_AI_API_KEY;
+          } else if (!fbKeyStr && !body.CLEAR_FALLBACK_AI_API_KEY) {
+            delete body.FALLBACK_AI_API_KEY;
+          } else {
+            body.FALLBACK_AI_API_KEY = fbKeyStr;
+          }
+        }
         if (body.PROXY_PASSWORD !== undefined) {
           const passStr = String(body.PROXY_PASSWORD).trim();
           if (passStr.includes('****') || passStr.includes('***')) {
@@ -437,6 +447,28 @@ export class ApiRouter {
           body.TRANSPORT_MODE = tm;
         }
 
+        if (body.AI_ROUTING_POLICY !== undefined) {
+          const ap = String(body.AI_ROUTING_POLICY).trim().toLowerCase();
+          if (!['balanced', 'ai_first'].includes(ap)) {
+            return { status: 400, data: { success: false, error: 'AI_ROUTING_POLICY 只能为 balanced 或 ai_first' } };
+          }
+          body.AI_ROUTING_POLICY = ap;
+        }
+        if (body.AI_FALLBACK_POLICY !== undefined) {
+          const fp = String(body.AI_FALLBACK_POLICY).trim().toLowerCase();
+          if (!['fallback_only', 'smart_tier', 'primary_flagship'].includes(fp)) {
+            return { status: 400, data: { success: false, error: 'AI_FALLBACK_POLICY 只能为 fallback_only、smart_tier 或 primary_flagship' } };
+          }
+          body.AI_FALLBACK_POLICY = fp;
+        }
+        if (body.FALLBACK_AI_BASE_URL !== undefined) {
+          const fbUrl = String(body.FALLBACK_AI_BASE_URL).trim();
+          if (fbUrl && !/^https?:\/\//i.test(fbUrl)) {
+            return { status: 400, data: { success: false, error: 'FALLBACK_AI_BASE_URL 必须以 http:// 或 https:// 开头' } };
+          }
+          body.FALLBACK_AI_BASE_URL = fbUrl;
+        }
+
         const allowedKeys = [
           'STEAM_PROFILE_URL',
           'DEEPSEEK_API_KEY',
@@ -469,6 +501,14 @@ export class ApiRouter {
           'BROWSER_HOST_RESOLVER_RULES',
           'STEAM_TIMEOUT_MS',
           'TRANSPORT_MODE',
+          'AI_ROUTING_POLICY',
+          'FALLBACK_AI_API_KEY',
+          'FALLBACK_AI_BASE_URL',
+          'FALLBACK_AI_MODEL',
+          'AI_FALLBACK_POLICY',
+          'ALWAYS_ADDRESS_KNOWN_FRIENDS',
+          'FRIEND_GAMES_CONTEXT_ENABLED',
+          'OWN_STEAM_EMOTICONS',
           'NICKNAME_INFER_ENABLED',
           'NICKNAME_INFER_MIN_INTERACTIONS',
           'NICKNAME_INFER_AUTO_APPLY',
@@ -509,6 +549,15 @@ export class ApiRouter {
         }
         if (body.NICKNAME_INFER_AUTO_APPLY !== undefined) {
           body.NICKNAME_INFER_AUTO_APPLY = Boolean(body.NICKNAME_INFER_AUTO_APPLY);
+        }
+        if (body.ALWAYS_ADDRESS_KNOWN_FRIENDS !== undefined) {
+          body.ALWAYS_ADDRESS_KNOWN_FRIENDS = Boolean(body.ALWAYS_ADDRESS_KNOWN_FRIENDS);
+        }
+        if (body.FRIEND_GAMES_CONTEXT_ENABLED !== undefined) {
+          body.FRIEND_GAMES_CONTEXT_ENABLED = Boolean(body.FRIEND_GAMES_CONTEXT_ENABLED);
+        }
+        if (body.OWN_STEAM_EMOTICONS !== undefined) {
+          body.OWN_STEAM_EMOTICONS = String(body.OWN_STEAM_EMOTICONS).trim().slice(0, 400);
         }
         if (body.MONITOR_OWN_PROFILE !== undefined) {
           body.MONITOR_OWN_PROFILE = Boolean(body.MONITOR_OWN_PROFILE);
@@ -1663,6 +1712,9 @@ export class ApiRouter {
       MAX_REPLIES_PER_DAY: this.ctx.config.MAX_REPLIES_PER_DAY,
       DEEPSEEK_MODEL: this.ctx.config.DEEPSEEK_MODEL,
       DEEPSEEK_API_KEY: this.ctx.config.DEEPSEEK_API_KEY ? '[REDACTED]' : '',
+      FALLBACK_AI_MODEL: this.ctx.config.FALLBACK_AI_MODEL,
+      FALLBACK_AI_API_KEY: this.ctx.config.FALLBACK_AI_API_KEY ? '[REDACTED]' : '',
+      AI_FALLBACK_POLICY: this.ctx.config.AI_FALLBACK_POLICY,
       STEAM_PROFILE_URL: maskProfileUrlForDiagnostics(this.ctx.config.STEAM_PROFILE_URL)
     };
     entries.push({
@@ -1936,6 +1988,14 @@ export class ApiRouter {
         safeConfig.DEEPSEEK_API_KEY = `${raw.substring(0, 3)}****${raw.substring(raw.length - 4)}`;
       } else if (raw.length > 0) {
         safeConfig.DEEPSEEK_API_KEY = '****';
+      }
+    }
+    if (safeConfig.FALLBACK_AI_API_KEY) {
+      const raw = String(safeConfig.FALLBACK_AI_API_KEY).trim();
+      if (raw.length > 8) {
+        safeConfig.FALLBACK_AI_API_KEY = `${raw.substring(0, 3)}****${raw.substring(raw.length - 4)}`;
+      } else if (raw.length > 0) {
+        safeConfig.FALLBACK_AI_API_KEY = '****';
       }
     }
     if (safeConfig.PROXY_PASSWORD) {

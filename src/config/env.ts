@@ -130,6 +130,23 @@ export function sanitizeBotConfig(raw: Partial<BotConfig>): BotConfig {
     ? (lowTransportMode as 'auto' | 'http' | 'browser')
     : 'auto';
 
+  const lowAiRoutingPolicy = String(cfg.AI_ROUTING_POLICY || 'balanced').trim().toLowerCase();
+  cfg.AI_ROUTING_POLICY = ['balanced', 'ai_first'].includes(lowAiRoutingPolicy)
+    ? (lowAiRoutingPolicy as 'balanced' | 'ai_first')
+    : 'balanced';
+
+  const lowFallbackPolicy = String(cfg.AI_FALLBACK_POLICY || 'smart_tier').trim().toLowerCase();
+  cfg.AI_FALLBACK_POLICY = ['fallback_only', 'smart_tier', 'primary_flagship'].includes(lowFallbackPolicy)
+    ? (lowFallbackPolicy as 'fallback_only' | 'smart_tier' | 'primary_flagship')
+    : 'smart_tier';
+
+  cfg.FALLBACK_AI_API_KEY = String(cfg.FALLBACK_AI_API_KEY || '').trim();
+  cfg.FALLBACK_AI_BASE_URL = String(cfg.FALLBACK_AI_BASE_URL || 'https://api.deepseek.com/v1').trim();
+  cfg.FALLBACK_AI_MODEL = String(cfg.FALLBACK_AI_MODEL || 'deepseek-chat').trim();
+  cfg.OWN_STEAM_EMOTICONS = String(cfg.OWN_STEAM_EMOTICONS || '').trim();
+  cfg.ALWAYS_ADDRESS_KNOWN_FRIENDS = parseBool(cfg.ALWAYS_ADDRESS_KNOWN_FRIENDS, true);
+  cfg.FRIEND_GAMES_CONTEXT_ENABLED = parseBool(cfg.FRIEND_GAMES_CONTEXT_ENABLED, true);
+
   cfg.CLASH_SUB_URL = String(cfg.CLASH_SUB_URL || '').trim();
   cfg.CLASH_SUB_SELECTED_NODE = String(cfg.CLASH_SUB_SELECTED_NODE || 'STEAM_AUTO').trim() || 'STEAM_AUTO';
   cfg.STEAM_ACCELERATOR_CUSTOM_IPS = String(cfg.STEAM_ACCELERATOR_CUSTOM_IPS || '').trim();
@@ -189,7 +206,9 @@ export function loadConfig(configPath?: string): BotConfig {
       'DEFAULT_LANGUAGE', 'TIMEZONE', 'MIN_REPLY_DELAY_SECONDS', 'MAX_REPLY_DELAY_SECONDS',
       'AI_REQUEST_DELAY_MS', 'MEMORY_WARNING_MB', 'MEMORY_CRITICAL_MB',
       'BOT_ENABLED', 'EMERGENCY_STOP', 'BOT_MODE', 'BROWSER_PATH', 'BROWSER_EXECUTABLE_PATH',
-      'BROWSER_MODE', 'BROWSER_CHANNEL', 'HEADLESS', 'TRANSPORT_MODE',
+      'BROWSER_MODE', 'BROWSER_CHANNEL', 'HEADLESS', 'TRANSPORT_MODE', 'AI_ROUTING_POLICY',
+      'FALLBACK_AI_API_KEY', 'FALLBACK_AI_BASE_URL', 'FALLBACK_AI_MODEL', 'AI_FALLBACK_POLICY',
+      'ALWAYS_ADDRESS_KNOWN_FRIENDS', 'FRIEND_GAMES_CONTEXT_ENABLED', 'OWN_STEAM_EMOTICONS',
       'NICKNAME_INFER_ENABLED', 'NICKNAME_INFER_MIN_INTERACTIONS',
       'NICKNAME_INFER_AUTO_APPLY', 'NICKNAME_INFER_COOLDOWN_DAYS',
       'MONITOR_OWN_PROFILE', 'REDIRECT_RESTRICTED_PROFILE_TO_SHAREDFILE',

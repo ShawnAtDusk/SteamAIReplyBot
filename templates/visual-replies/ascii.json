@@ -2,7 +2,7 @@
   {
     "id": "ascii_mini_cat_rep",
     "type": "ascii",
-    "content": "  ∧,,,∧\n(  ̳• · • ̳)\n/  づ♡  +rep!",
+    "content": "⠀∧,,,∧\n(⠀̳• · • ̳)\n/⠀づ♡  +rep!",
     "enabled": true,
     "tags": [
       "cat",
@@ -15,12 +15,12 @@
     ],
     "style": "compact",
     "weight": 22,
-    "description": "Steam 非等宽安全小猫 +rep"
+    "description": "非等宽对齐比心小猫 +rep"
   },
   {
     "id": "ascii_bunny_gaming",
     "type": "ascii",
-    "content": " (\\_/)\n( •_•)\n/ >🎮  +rep GGWP!",
+    "content": "⠀(\\_/)\n( •_•)\n/ >🎮  +rep GGWP!",
     "enabled": true,
     "tags": [
       "bunny",
@@ -32,13 +32,13 @@
       "friendly"
     ],
     "style": "compact",
-    "weight": 18,
-    "description": "手柄兔兔 +rep"
+    "weight": 20,
+    "description": "手柄小兔 +rep"
   },
   {
     "id": "ascii_rep_banner",
     "type": "ascii",
-    "content": "★ ━━━━━━━━━ ★\n   +rep  ɴɪᴄᴇ ᴘʀᴏꜰɪʟᴇ ✨\n★ ━━━━━━━━━ ★",
+    "content": "╭─ ✦ ──────── ✦ ─╮\n⠀⠀+rep  ɴɪᴄᴇ ᴘʀᴏꜰɪʟᴇ\n╰─ ✦ ──────── ✦ ─╯",
     "enabled": true,
     "tags": [
       "star",
@@ -50,7 +50,7 @@
       "warm"
     ],
     "style": "badge",
-    "weight": 15,
-    "description": "星标 +rep 横幅"
+    "weight": 18,
+    "description": "精致圆角星标 +rep 横幅"
   }
 ]

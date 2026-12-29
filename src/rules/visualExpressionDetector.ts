@@ -117,6 +117,7 @@ export class VisualExpressionDetector {
     let emojiColorBlockCount = 0;
     let emojiCount = 0;
     let brailleCount = 0;
+    let nonBlankBrailleCount = 0;
     let blockElementCount = 0;
     let boxDrawingCount = 0;
     let geometricCount = 0;
@@ -130,6 +131,9 @@ export class VisualExpressionDetector {
         emojiCount++;
       } else if (this.BRAILLE_REGEX.test(char)) {
         brailleCount++;
+        if (char !== '\u2800') {
+          nonBlankBrailleCount++;
+        }
       } else if (this.BLOCK_ELEMENT_REGEX.test(char)) {
         blockElementCount++;
       } else if (this.BOX_DRAWING_REGEX.test(char)) {
@@ -235,8 +239,19 @@ export class VisualExpressionDetector {
       geometricCount > 0
     ].filter(Boolean).length;
 
+    // 0. Steam-style colorful Emoji Pixel Art spaced with U+2800 braille blanks (no visible braille dots)
+    if (
+      lineCount >= 3 &&
+      emojiCount >= 6 &&
+      nonBlankBrailleCount === 0 &&
+      blockElementCount === 0 &&
+      boxDrawingCount === 0 &&
+      !hasSignificantNaturalLanguage
+    ) {
+      subtype = 'emoji_pixel_art';
+    }
     // 1. Mixed Symbol Art (e.g. Braille + Emoji + Block Element + Box)
-    if (lineCount >= 3 && visualDensity >= 0.65 && visualCategoriesCount >= 2) {
+    else if (lineCount >= 3 && visualDensity >= 0.65 && visualCategoriesCount >= 2) {
       // If one type is overwhelming (e.g. 95% braille and 1 dot), keep specific type
       const maxSingleDensity = Math.max(
         brailleDensity,
@@ -309,7 +324,7 @@ export class VisualExpressionDetector {
     // Confidence Calculation
     let confidence = 0;
     if (subtype === 'emoji_pixel_art') {
-      if (lineCount >= 3 && emojiColorBlockCount >= 6) {
+      if (lineCount >= 3 && (emojiColorBlockCount >= 6 || emojiCount >= 6)) {
         confidence = 0.99;
       } else if (emojiColorBlockCount >= 12 && naturalLanguageWordCount === 0) {
         confidence = 0.99;

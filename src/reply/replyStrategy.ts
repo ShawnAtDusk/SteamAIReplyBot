@@ -139,24 +139,23 @@ export class ReplyStrategyEngine {
       if (subtype === 'braille_art') {
         libraryType = 'braille';
         strategy = 'MIRROR';
-        tags = ['compact', 'heart', 'cat', 'star', 'sparkle'];
-        mood = ['happy', 'friendly', 'playful', 'positive'];
+        tags = ['heart', 'cat', 'star', 'sparkle', 'flower', 'bunny', 'compact'];
+        mood = ['happy', 'friendly', 'playful', 'positive', 'warm'];
+      } else if (subtype === 'emoji_pixel_art' || subtype === 'emoji_art' || subtype === 'mixed_symbol_art') {
+        libraryType = 'emoji';
+        strategy = 'MIRROR';
+        tags = ['pixel_art', 'heart', 'flower', 'star', 'cat', 'gaming'];
+        mood = ['cute', 'playful', 'happy', 'friendly', 'warm', 'positive'];
       } else if (
         subtype === 'ascii_art' ||
         subtype === 'box_drawing_art' ||
         subtype === 'block_art' ||
-        subtype === 'unicode_art' ||
-        subtype === 'mixed_symbol_art'
+        subtype === 'unicode_art'
       ) {
         libraryType = 'ascii';
         strategy = 'MIRROR';
         tags = ['compact', 'mini', 'cat', 'bunny', 'star', 'rep'];
         mood = ['cute', 'friendly', 'playful', 'happy', 'warm'];
-      } else if (subtype === 'emoji_pixel_art' || subtype === 'emoji_art') {
-        libraryType = 'emoji';
-        strategy = 'EMOJI';
-        tags = ['gaming', 'cozy', 'victory', 'rep'];
-        mood = ['playful', 'happy', 'friendly', 'positive', 'warm'];
       } else if (subtype === 'large_kaomoji' || subtype === 'kaomoji') {
         libraryType = 'kaomoji';
         strategy = 'KAOMOJI';
