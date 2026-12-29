@@ -2251,25 +2251,36 @@ export async function runLongRunStabilityAndRecoveryTests(): Promise<void> {
     const clashRouter = new ApiRouter({ db, config: clashCfg, logger, scheduler: clashScheduler });
 
     try {
-      assert.strictEqual(clashScheduler.clashSubscriptionManager.isBinaryAvailable(), true, 'Bundled mihomo.exe must be available');
+      const hasMihomoBinary = clashScheduler.clashSubscriptionManager.isBinaryAvailable();
+      const hasBundledWinMihomo =
+        process.platform === 'win32' && fs.existsSync(path.resolve(__dirname, '../../release/bin/mihomo.exe'));
+      if (hasBundledWinMihomo) {
+        assert.strictEqual(hasMihomoBinary, true, 'Bundled mihomo.exe must be available');
+      } else if (!hasMihomoBinary) {
+        console.log('  [CI/Linux] Mihomo binary not bundled; verifying parsing, masking, and node selection without live spawn.');
+      }
 
       // Import from Clash URL
       const impRes = await clashRouter.handleRequest(
         new URL('http://127.0.0.1/api/clash/import'),
         'POST',
-        { url: secretSubUrl, enable: true }
+        { url: secretSubUrl, enable: hasMihomoBinary }
       );
       assert.strictEqual(impRes.status, 200, `Import must succeed, got: ${JSON.stringify(impRes.data)}`);
       assert.strictEqual(impRes.data.success, true);
-      assert.strictEqual(impRes.data.clashSubscription.running, true);
+      if (hasMihomoBinary) {
+        assert.strictEqual(impRes.data.clashSubscription.running, true);
+      }
       assert.strictEqual(impRes.data.clashSubscription.nodeCount, 3, 'Must parse all 3 YAML proxies');
       assert.strictEqual(impRes.data.clashSubscription.autoNodeCount, 2, 'Info entry "剩余流量：180GB" must be excluded from STEAM_AUTO');
       assert.strictEqual(impRes.data.clashSubscription.userinfo.usedPercent, 30);
       assert.ok(observedUa.toLowerCase().includes('clash'), `Subscription fetch must send Clash User-Agent, got: ${observedUa}`);
 
       const clashNetOpts = clashScheduler.browserManager.getNetworkOptions();
-      assert.strictEqual(clashNetOpts.proxyServer, clashScheduler.clashSubscriptionManager.getProxyUrl(), 'BrowserManager must route through Mihomo loopback mixed-port');
-      assert.strictEqual(clashNetOpts.usingBuiltinAccelerator, false, 'Clash mode must NOT use SPKI MITM pin');
+      if (hasMihomoBinary) {
+        assert.strictEqual(clashNetOpts.proxyServer, clashScheduler.clashSubscriptionManager.getProxyUrl(), 'BrowserManager must route through Mihomo loopback mixed-port');
+        assert.strictEqual(clashNetOpts.usingBuiltinAccelerator, false, 'Clash mode must NOT use SPKI MITM pin');
+      }
 
       // Privacy check: GET /api/config & Diagnostics ZIP must NEVER leak subscription token
       const cfgGetRes = await clashRouter.handleRequest(new URL('http://127.0.0.1/api/config'), 'GET');
@@ -2293,21 +2304,25 @@ export async function runLongRunStabilityAndRecoveryTests(): Promise<void> {
       const b64Res = await clashRouter.handleRequest(
         new URL('http://127.0.0.1/api/clash/import'),
         'POST',
-        { rawContent: sampleBase64, enable: true }
+        { rawContent: sampleBase64, enable: hasMihomoBinary }
       );
       assert.strictEqual(b64Res.status, 200);
-      assert.strictEqual(b64Res.data.clashSubscription.running, true);
+      if (hasMihomoBinary) {
+        assert.strictEqual(b64Res.data.clashSubscription.running, true);
+      }
       assert.strictEqual(b64Res.data.clashSubscription.nodeCount, 3, 'Base64 URI list must parse all 3 nodes (trojan/vless/hy2)');
 
       // Toggle OFF -> stops Mihomo & restores manual PROXY_SERVER
-      const offRes = await clashRouter.handleRequest(
-        new URL('http://127.0.0.1/api/clash/toggle'),
-        'POST',
-        { enabled: false }
-      );
-      assert.strictEqual(offRes.status, 200);
-      assert.strictEqual(clashScheduler.clashSubscriptionManager.isRunning(), false, 'Toggle OFF must terminate Mihomo cleanly');
-      assert.strictEqual(clashScheduler.browserManager.getNetworkOptions().proxyServer, 'http://127.0.0.1:7899', 'Toggle OFF must restore configured PROXY_SERVER');
+      if (hasMihomoBinary) {
+        const offRes = await clashRouter.handleRequest(
+          new URL('http://127.0.0.1/api/clash/toggle'),
+          'POST',
+          { enabled: false }
+        );
+        assert.strictEqual(offRes.status, 200);
+        assert.strictEqual(clashScheduler.clashSubscriptionManager.isRunning(), false, 'Toggle OFF must terminate Mihomo cleanly');
+        assert.strictEqual(clashScheduler.browserManager.getNetworkOptions().proxyServer, 'http://127.0.0.1:7899', 'Toggle OFF must restore configured PROXY_SERVER');
+      }
     } finally {
       await clashScheduler.clashSubscriptionManager.stop().catch(() => {});
       await new Promise<void>((r) => mockSubSrv.close(() => r()));
