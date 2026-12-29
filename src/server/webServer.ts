@@ -457,7 +457,16 @@ export class WebServer {
         return;
       }
 
-      const clientIp = String(req.socket?.remoteAddress || 'unknown');
+      const remoteAddr = String(req.socket?.remoteAddress || 'unknown');
+      const isLoopbackPeer =
+        remoteAddr === '127.0.0.1' || remoteAddr === '::1' || remoteAddr === '::ffff:127.0.0.1';
+      const cfIp = typeof req.headers['cf-connecting-ip'] === 'string' ? req.headers['cf-connecting-ip'].trim() : '';
+      const xffRaw = typeof req.headers['x-forwarded-for'] === 'string' ? req.headers['x-forwarded-for'] : '';
+      const xffFirst = xffRaw ? xffRaw.split(',')[0].trim() : '';
+      const clientIp = isLoopbackPeer && (cfIp || xffFirst) ? (cfIp || xffFirst) : remoteAddr;
+      const isHttpsProxy = String(req.headers['x-forwarded-proto'] || '').toLowerCase() === 'https';
+      const secureFlag = isHttpsProxy ? '; Secure' : '';
+
       const existingRate = this.failedLoginAttempts.get(clientIp);
       if (existingRate && Date.now() < existingRate.resetAt && existingRate.count >= 10) {
         const retrySec = Math.max(1, Math.ceil((existingRate.resetAt - Date.now()) / 1000));
@@ -489,16 +498,18 @@ export class WebServer {
       this.ctx.logger.info('WEB_AUTH_LOGIN_SUCCESS', { ip: clientIp });
       res.writeHead(200, {
         'Content-Type': 'application/json; charset=utf-8',
-        'Set-Cookie': `${WEB_AUTH_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${WEB_AUTH_TTL_SECONDS}`
+        'Set-Cookie': `${WEB_AUTH_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${WEB_AUTH_TTL_SECONDS}${secureFlag}`
       });
       res.end(JSON.stringify({ success: true, authenticated: true }));
       return;
     }
 
     if (parsedUrl.pathname === '/api/auth/web/logout' && req.method === 'POST') {
+      const isHttpsProxy = String(req.headers['x-forwarded-proto'] || '').toLowerCase() === 'https';
+      const secureFlag = isHttpsProxy ? '; Secure' : '';
       res.writeHead(200, {
         'Content-Type': 'application/json; charset=utf-8',
-        'Set-Cookie': `${WEB_AUTH_COOKIE_NAME}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`
+        'Set-Cookie': `${WEB_AUTH_COOKIE_NAME}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secureFlag}`
       });
       res.end(JSON.stringify({ success: true, authenticated: false }));
       return;

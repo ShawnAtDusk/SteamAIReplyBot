@@ -243,7 +243,7 @@ stateDiagram-v2
 
 最终用户解压即可运行，无需预装 Node.js 或编译环境：
 
-1. 前往 [Releases 页面](https://github.com/ShawnAtDusk/SteamAIReplyBot/releases) 下载最新版本的 Windows 便携包（如 `SteamAIReplyBot-v2.2.0-windows-x64.zip`）；
+1. 前往 [Releases 页面](https://github.com/ShawnAtDusk/SteamAIReplyBot/releases) 下载最新版本的 Windows 便携包（如 `SteamAIReplyBot-v2.3.0-windows-x64.zip`）；
 2. 解压缩至任意目录（建议使用无空格的纯英文路径）；
 3. 复制 `config.example.json` 为 `config.json`，填入您的 Steam 个人主页链接：
    ```json

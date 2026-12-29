@@ -49,7 +49,6 @@ function scheduleNextPollTick() {
         if (currentView === 'tasks') jobs.push(fetchTasks());
         if (currentView === 'session') {
           jobs.push(fetchSession());
-          if (window.SteamBotV2) jobs.push(window.SteamBotV2.fetchQrAuthStatus(false));
         }
         if (currentView === 'logs') jobs.push(fetchLogs());
         if (currentView === 'profile-analysis') jobs.push(fetchProfileStatus());

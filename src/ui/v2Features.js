@@ -6,6 +6,8 @@
   'use strict';
 
   let qrPollTimer = null;
+  let activeQrFlow = false;
+  let qrSuccessNotified = false;
   let currentRulesUsersSubtab = 'users';
   let currentUsersFilter = 'all';
   let cachedUsersList = [];
@@ -210,12 +212,17 @@
           renderQrSnapshot(data.qr);
           if (data.qr.state === 'authenticated') {
             stopQrPolling();
-            toast('✅ Steam 扫码登录成功！已启用纯 HTTP 轻引擎', 'success');
-            if (typeof global.fetchStatus === 'function') global.fetchStatus();
-            if (typeof global.fetchSession === 'function') global.fetchSession(true);
+            if (activeQrFlow && !qrSuccessNotified) {
+              qrSuccessNotified = true;
+              activeQrFlow = false;
+              toast('✅ Steam 扫码登录成功！已启用纯 HTTP 轻引擎', 'success');
+              if (typeof global.fetchStatus === 'function') global.fetchStatus();
+              if (typeof global.fetchSession === 'function') global.fetchSession(true);
+            }
             return data;
           }
           if (data.qr.state === 'expired' || data.qr.state === 'error' || data.qr.state === 'idle') {
+            activeQrFlow = false;
             stopQrPolling();
             return data;
           }
@@ -233,6 +240,8 @@
 
   async function startQrLogin() {
     stopQrPolling();
+    activeQrFlow = true;
+    qrSuccessNotified = false;
     const btnStart = document.getElementById('btn-qr-start');
     const btnStartTop = document.getElementById('btn-qr-start-top');
     if (btnStart) btnStart.disabled = true;
@@ -249,9 +258,11 @@
         toast('📱 二维码已生成！请打开手机 Steam App 扫码确认', 'info');
         qrPollTimer = setTimeout(() => fetchQrAuthStatus(true), 1500);
       } else {
+        activeQrFlow = false;
         toast(data.qr?.message || data.error || '生成二维码失败', 'danger');
       }
     } catch (err) {
+      activeQrFlow = false;
       toast('发起扫码登录失败: ' + err.message, 'danger');
     } finally {
       if (btnStart) btnStart.disabled = false;
@@ -264,6 +275,8 @@
     document.getElementById('btn-qr-start-top')?.addEventListener('click', startQrLogin);
 
     document.getElementById('btn-qr-cancel')?.addEventListener('click', async () => {
+      activeQrFlow = false;
+      qrSuccessNotified = false;
       stopQrPolling();
       try {
         await fetch('/api/auth/qr/cancel', { method: 'POST' });
@@ -295,6 +308,8 @@
 
     document.getElementById('btn-auth-logout')?.addEventListener('click', async () => {
       if (!confirm('确定清除本地加密保存的 Steam 令牌吗？清除后需要重新扫码登录。')) return;
+      activeQrFlow = false;
+      qrSuccessNotified = false;
       stopQrPolling();
       try {
         const res = await fetch('/api/auth/logout', { method: 'POST' });
